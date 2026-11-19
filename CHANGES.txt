@@ -233,6 +233,10 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       SideEffect() fails while other targets were waiting to produce that
       same side effect. Those waiting nodes and their parents are now
       pruned from the taskmaster's pending children set (issue #2777).
+    - Configure no longer reuses a stored successful check when its target file
+      is gone, as happens when a configure directory (or a variant directory
+      containing it) is deleted while the sconsign file is kept. Forced cache
+      mode still reuses stored results. Fixes #2120 and #2430.
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
