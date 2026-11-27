@@ -54,6 +54,16 @@ CHANGED/ENHANCED EXISTING FUNCTIONALITY
   i.e. not by calling unittest.main().  Three were trivisl, the others
   required a bit more fiddling. (Issue #3113)
 
+- Command action launching now consistently uses the Python subprocess
+  module. The posix platform already did, but used an awkward wrapper
+  scheme left over from the conversion many years ago. The posix platform
+  also shifted from a homegrown argument wrapper which always quotes
+  to the Python stdlib shlex.quote which only quotes if the argument
+  needs it. On win32, the subprocess version should be cleaner and
+  simpler than the the former scheme using os.spawnve with locks,
+  and for the piped case (Configure() checks), a dance with temporary files
+  to capture the output that subprocess can just handle.
+
 FIXES
 -----
 
@@ -157,6 +167,7 @@ FIXES
   the command signature, so changing a directory such as an include path
   from foo-1.2.3/include to foo-1.3.0/include triggers a rebuild even
   though the basename is unchanged. (issue #4984)
+
 - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
   let the framework figure it out.
 
