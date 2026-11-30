@@ -58,6 +58,7 @@ import importlib.util
 import SCons.Action
 import SCons.Builder
 import SCons.Errors
+import SCons.Node.Alias
 import SCons.Node.FS
 import SCons.Scanner
 import SCons.Scanner.C
@@ -334,13 +335,17 @@ def createProgBuilder(env):
         program = env['BUILDERS']['Program']
     except KeyError:
         import SCons.Defaults
-        program = SCons.Builder.Builder(action=SCons.Defaults.LinkAction,
-                                        emitter='$PROGEMITTER',
-                                        prefix='$PROGPREFIX',
-                                        suffix='$PROGSUFFIX',
-                                        src_suffix='$OBJSUFFIX',
-                                        src_builder='Object',
-                                        target_scanner=ProgramScanner)
+        # An executable target name belongs to the filesystem namespace.
+        program = SCons.Builder.Builder(
+            action=SCons.Defaults.LinkAction,
+            emitter='$PROGEMITTER',
+            prefix='$PROGPREFIX',
+            suffix='$PROGSUFFIX',
+            src_suffix='$OBJSUFFIX',
+            src_builder='Object',
+            target_scanner=ProgramScanner,
+            _exclude_target_lookup=SCons.Node.Alias.default_ans.lookup,
+        )
         env['BUILDERS']['Program'] = program
 
     return program

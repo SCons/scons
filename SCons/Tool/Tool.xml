@@ -138,6 +138,8 @@ specified by the &cv-link-PROGSUFFIX; &consvar;
 (by default, <filename>.exe</filename> on Windows systems,
 nothing on POSIX systems),
 are automatically added to the target if not already present.
+A string passed as the <parameter>target</parameter> argument names the
+executable file, including when an alias has the same name.
 Example:
 </para>
 

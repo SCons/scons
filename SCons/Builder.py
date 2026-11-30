@@ -393,6 +393,7 @@ class BuilderBase:
                         is_explicit: bool = True,
                         src_builder = None,
                         ensure_suffix: bool = False,
+                        _exclude_target_lookup = None,
                         **overrides) -> None:
         if SCons.Debug.track_instances: logInstanceCreation(self, 'Builder.BuilderBase')
         self._memo = {}
@@ -420,6 +421,7 @@ class BuilderBase:
         self.ensure_suffix = ensure_suffix
 
         self.target_factory = target_factory
+        self._exclude_target_lookup = _exclude_target_lookup
         self.source_factory = source_factory
         self.target_scanner = target_scanner
         self.source_scanner = source_scanner
@@ -492,6 +494,14 @@ class BuilderBase:
             result.append(f)
         return result
 
+    def _get_target_lookup_list(self, env):
+        if self._exclude_target_lookup is None:
+            return _null
+        return [
+            lookup for lookup in env.lookup_list
+            if lookup != self._exclude_target_lookup
+        ]
+
     def _create_nodes(self, env, target = None, source = None):
         """Create and return lists of target and source nodes.
         """
@@ -519,7 +529,9 @@ class BuilderBase:
         else:
             # orig_target = target
             target = self._adjustixes(target, pre, suf, self.ensure_suffix)
-            tlist = env.arg2nodes(target, target_factory, target=target, source=source)
+            tlist = env.arg2nodes(target, target_factory,
+                                  lookup_list=self._get_target_lookup_list(env),
+                                  target=target, source=source)
 
         if self.emitter:
             # The emitter is going to do str(node), but because we're
@@ -550,6 +562,7 @@ class BuilderBase:
             # Have to call arg2nodes yet again, since it is legal for
             # emitters to spit out strings as well as Node instances.
             tlist = env.arg2nodes(target, target_factory,
+                                  lookup_list=self._get_target_lookup_list(env),
                                   target=orig_tlist, source=orig_slist)
             slist = env.arg2nodes(source, source_factory,
                                   target=orig_tlist, source=orig_slist)

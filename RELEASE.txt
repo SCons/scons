@@ -53,6 +53,10 @@ CHANGED/ENHANCED EXISTING FUNCTIONALITY
 FIXES
 -----
 
+- Keep Program() executable targets separate from same-named aliases
+  so an alias can group programs built in multiple variant directories
+  (issue #1848).
+
 - Ignore semicolon-separated USE and INCLUDE statements in Fortran !
   comments and character literals (issue #4454). Ambiguous column-six !
   continuation markers remain unchanged.

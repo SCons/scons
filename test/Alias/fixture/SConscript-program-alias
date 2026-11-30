@@ -1,0 +1,4 @@
+Import('env')
+
+program = env.Program('hello', 'hello.input')
+env.Alias('hello', program)

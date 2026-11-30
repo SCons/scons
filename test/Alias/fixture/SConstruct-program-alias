@@ -1,0 +1,45 @@
+from pathlib import Path
+
+from SCons.Tool import createProgBuilder
+
+DefaultEnvironment(tools=[])
+
+
+def link_program(target, source, env):
+    Path(str(target[0])).write_text(env['MODE'], encoding='utf-8')
+
+
+def emit_program(target, source, env):
+    return [target[0].name], source
+
+
+def emit_mapped_program(target, source, env):
+    return ['virtual-emitted'], source
+
+
+def lookup_program(name):
+    if name in ('virtual-direct', 'virtual-emitted'):
+        return env.fs.File('mapped/' + name.removeprefix('virtual-'))
+
+
+env = Environment(
+    tools=[],
+    LINKCOM=link_program,
+    PROGEMITTER=emit_program,
+    PROGPREFIX='',
+    PROGSUFFIX='',
+)
+createProgBuilder(env)
+
+for mode in ('release', 'debug'):
+    SConscript(
+        'src/SConscript',
+        variant_dir=mode,
+        duplicate=0,
+        exports={'env': env.Clone(MODE=mode)},
+    )
+
+env.lookup_list = [*env.lookup_list, lookup_program]
+source = 'src/hello.input'
+env.Clone(MODE='direct', PROGEMITTER=None).Program('virtual-direct', source)
+env.Clone(MODE='emitted', PROGEMITTER=emit_mapped_program).Program('placeholder', source)
