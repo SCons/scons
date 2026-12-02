@@ -445,7 +445,13 @@ class UtilTestCase(unittest.TestCase):
                 wi = WhereIs('xxx', path=forward_slash, pathext='.EXE')
                 assert wi.lower() == test.workpath(sub3_xxx_exe).lower(), wi
 
+            self.assertEqual(WhereIs(sub3_xxx_exe, path=[]), sub3_xxx_exe)
+            self.assertIsNone(WhereIs(sub3_xxx_exe, path=[], reject=sub3_xxx_exe))
+            self.assertIsNone(WhereIs(sub2_xxx_exe, path=[]))
+            self.assertIsNone(WhereIs('xxx.exe', path=[]))
+
             del os.environ['PATH']
+            self.assertEqual(WhereIs(sub3_xxx_exe), sub3_xxx_exe)
             wi = WhereIs('xxx.exe')
             assert wi is None, wi
 

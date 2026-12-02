@@ -695,16 +695,18 @@ else:
         raise OSError
 
 
+def _where_is_paths(file, path):
+    # On Windows, a rooted name without a drive still depends on the search drive.
+    if os.path.isabs(file) and (os.name != 'nt' or os.path.splitdrive(file)[0]):
+        return ['']
+    if path is None:
+        path = os.environ.get('PATH', [])
+    return path.split(os.pathsep) if is_String(path) else path
+
+
 if sys.platform == 'win32':
 
     def WhereIs(file, path=None, pathext=None, reject=None) -> str | None:
-        if path is None:
-            try:
-                path = os.environ['PATH']
-            except KeyError:
-                return None
-        if is_String(path):
-            path = path.split(os.pathsep)
         if pathext is None:
             try:
                 pathext = os.environ['PATHEXT']
@@ -720,7 +722,7 @@ if sys.platform == 'win32':
             reject = []
         if not is_List(reject) and not is_Tuple(reject):
             reject = [reject]
-        for p in path:
+        for p in _where_is_paths(file, path):
             f = os.path.join(p, file)
             for ext in pathext:
                 fext = f + ext
@@ -735,13 +737,6 @@ if sys.platform == 'win32':
 elif os.name == 'os2':
 
     def WhereIs(file, path=None, pathext=None, reject=None) -> str | None:
-        if path is None:
-            try:
-                path = os.environ['PATH']
-            except KeyError:
-                return None
-        if is_String(path):
-            path = path.split(os.pathsep)
         if pathext is None:
             pathext = ['.exe', '.cmd']
         for ext in pathext:
@@ -752,7 +747,7 @@ elif os.name == 'os2':
             reject = []
         if not is_List(reject) and not is_Tuple(reject):
             reject = [reject]
-        for p in path:
+        for p in _where_is_paths(file, path):
             f = os.path.join(p, file)
             for ext in pathext:
                 fext = f + ext
@@ -769,18 +764,11 @@ else:
     def WhereIs(file, path=None, pathext=None, reject=None) -> str | None:
         import stat  # pylint: disable=import-outside-toplevel
 
-        if path is None:
-            try:
-                path = os.environ['PATH']
-            except KeyError:
-                return None
-        if is_String(path):
-            path = path.split(os.pathsep)
         if reject is None:
             reject = []
         if not is_List(reject) and not is_Tuple(reject):
             reject = [reject]
-        for p in path:
+        for p in _where_is_paths(file, path):
             f = os.path.join(p, file)
             if os.path.isfile(f):
                 try:
@@ -809,7 +797,8 @@ or ``None`` if there are no matches.
 Will not select any path name or names in the optional
 *reject* list.
 
-If *path* is ``None`` (the default), :attr:`os.environ[PATH]` is used.
+An absolute *file* is checked directly. For a relative name, if *path*
+is ``None`` (the default), :attr:`os.environ[PATH]` is used.
 On Windows, If *pathext* is ``None`` (the default),
 :attr:`os.environ[PATHEXT]` is used.
 
