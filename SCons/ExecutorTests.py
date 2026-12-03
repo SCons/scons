@@ -56,6 +56,10 @@ class MyAction:
     def get_implicit_deps(self, target, source, env):
         return []
 
+class MyActionWithImplicitDeps(MyAction):
+    def get_implicit_deps(self, target, source, env):
+        return ['action-dep']
+
 class MyBuilder:
     def __init__(self, env, overrides) -> None:
         self.env = env
@@ -442,6 +446,17 @@ class ExecutorTestCase(unittest.TestCase):
         deps = x.scan_sources(MyScanner('scanner-'))
         assert t1.implicit == ['scanner-s1', 'scanner-s2'], t1.implicit
         assert t2.implicit == ['scanner-s1', 'scanner-s2'], t2.implicit
+
+    def test_scan_sources_without_sources(self) -> None:
+        """Test scanning action dependencies when there are no sources"""
+        env = MyEnvironment(S='string')
+        t1 = MyNode('t1')
+        x = SCons.Executor.Executor(
+            MyActionWithImplicitDeps(), env, [{}], [t1], []
+        )
+
+        x.scan_sources(None)
+        assert t1.implicit == ['action-dep'], t1.implicit
 
     def test_get_unignored_sources(self) -> None:
         """Test fetching the unignored source list"""

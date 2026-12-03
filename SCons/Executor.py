@@ -505,8 +505,7 @@ class Executor(metaclass=NoSlotsPyPy):
 
     def scan_sources(self, scanner) -> None:
         # TODO(batch):  scan by batches
-        if self.batches[0].sources:
-            self.scan(scanner, self.get_all_sources())
+        self.scan(scanner, self.get_all_sources())
 
     def scan(self, scanner, node_list) -> None:
         """Scan a list of this Executor's files (targets or sources) for

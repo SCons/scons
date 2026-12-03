@@ -172,6 +172,8 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       original website is gone but they are now on GitHub.
     - Minor cleanups in SCons/Script/__init__.py - remove stale commented out
       globals, improve comment about globals, typos, etc.
+    - Fix issue #2594, where a target with no sources (such as created out
+      of whole cloth by a Command() call) don't get implicit cmd deps tracked.
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and

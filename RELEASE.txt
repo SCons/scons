@@ -137,6 +137,9 @@ FIXES
 - Fix CompilationDatabase() emitting the non-existent local path instead of
   the repository path for sources found via -Y/Repository() (issue #4004).
 
+- Fix issue #2594, where a target with no sources (such as created out
+  of whole cloth by a Command() call) don't get implicit cmd deps tracked.
+
 IMPROVEMENTS
 ------------
 
