@@ -4,5 +4,5 @@
 
 import sys
 
-with open(sys.argv[1], 'w') as ofp:
-    ofp.write('built\n')
+with open(sys.argv[1], 'wb') as ofp:
+    ofp.write(b'built\n')
