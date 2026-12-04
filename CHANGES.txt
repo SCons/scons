@@ -178,6 +178,10 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - Modernize the six remaining unittest files that launched the "old way",
       i.e. not by calling unittest.main().  Three were trivisl, the others
       required a bit more fiddling. (Issue #3113)
+    - Tool modules: raise a clear UserError when a module defines a
+      non-callable 'options' attribute. 'options' is a reserved tool-module
+      entry point used to register command-line variables; a non-callable
+      value previously produced an obscure TypeError (issue #2361).
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
@@ -190,6 +194,7 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       * Add manpage descriptions for the six special source/target variables:
         SOURCES, TARGETS, CHANGED_SOURCES, CHANGED_TARGETS,
         UNCHANGED_SOURCES, UNCHANGED_TARGETS
+      * Add manpage description for a Tool Module's "options" function.
     - User Guide improvements:
       * Removed the out-of-date table of option names for SetOption and
         GetOption and instead point to the maintained tables in Appendix D.
