@@ -4233,6 +4233,28 @@ class OverrideEnvironmentTestCase(unittest.TestCase,TestEnvironmentFixture):
         env2.verify_value('XXX', 'x2')
         env3.verify_value('XXX', 'x3')
 
+    def test_AddMethodNoLeak(self) -> None:
+        """Accessing an added method via an override must not rebind it
+        on the subject environment (issue #2429)."""
+        env, env2, env3 = self.envs
+        before = env.verify_value
+        env3.verify_value('XXX', 'x3')
+        # env's method must still be the original wrapper, bound to env.
+        self.assertIs(env.verify_value, before)
+        env.verify_value('XXX', 'x')
+        env2.verify_value('XXX', 'x2')
+
+    def test_BuilderWrapperNoLeak(self) -> None:
+        """Accessing a builder via an override must not rebind it
+        on the subject environment (issue #2429)."""
+        env, _, env3 = self.envs
+        before = env.Program
+        override_builder = env3.Program
+        # env's builder wrapper must still be the original, bound to env.
+        self.assertIs(env.Program, before)
+        self.assertIs(env.Program.object, env)
+        self.assertIs(override_builder.object, env3)
+
     def test_Dir(self) -> None:
         """Test the OverrideEnvironment Dir() method"""
         env, env2, env3 = self.envs
