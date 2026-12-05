@@ -1610,6 +1610,7 @@ Returns the first value from <parameter>progs</parameter>
 that was found, or <constant>None</constant>.
 Executable is searched by checking the paths in the execution environment
 (<varname>env</varname><literal>['ENV']['PATH']</literal>).
+An absolute program name is checked directly.
 On Windows systems, additionally applies the filename suffixes found in
 the execution environment
 (<varname>env</varname><literal>['ENV']['PATHEXT']</literal>)
@@ -3823,6 +3824,8 @@ Searches for the specified executable
 <parameter>program</parameter>,
 returning the full path to the program
 or <constant>None</constant>.
+An absolute <parameter>program</parameter> is checked directly,
+even when the search path is empty.
 </para>
 <para>
 When called as a &consenv; method,
