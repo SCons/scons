@@ -3108,7 +3108,10 @@ class OverrideEnvironment(Base):
         # overridden values. So we rebuild them with the OverrideEnvironment
         # so they have access to overridden values.
         if isinstance(attr, MethodWrapper):
-            return attr.clone(self)
+            # Do not register the clone on the subject: OverrideEnvironment
+            # attribute assignment forwards to the subject, which would
+            # rebind the subject's method to this override (#2429).
+            return attr.clone(self, register=False)
         return attr
 
     def __setattr__(self, name: str, value: Any | None) -> None:

@@ -144,6 +144,11 @@ FIXES
 - Fix issue #2594, where a target with no sources (such as created out
   of whole cloth by a Command() call) don't get implicit cmd deps tracked.
 
+- Methods added with AddMethod(), and builders, are no longer re-bound on
+  the base environment when accessed through an override environment.
+  This could make later use of the base environment silently use the
+  override's variable values (issue #2429).
+
 IMPROVEMENTS
 ------------
 

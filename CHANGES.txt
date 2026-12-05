@@ -178,6 +178,12 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - Modernize the six remaining unittest files that launched the "old way",
       i.e. not by calling unittest.main().  Three were trivisl, the others
       required a bit more fiddling. (Issue #3113)
+    - Calling a method added with AddMethod(), or using a builder, through
+      an environment with overrides no longer re-binds that method or
+      builder on the base environment. Previously the base environment
+      could silently start using the override's construction variable
+      values after an override environment had accessed the method or
+      builder (issue #2429).
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
