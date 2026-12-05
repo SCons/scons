@@ -696,8 +696,7 @@ else:
 
 
 def _where_is_paths(file, path):
-    # On Windows, a rooted name without a drive still depends on the search drive.
-    if os.path.isabs(file) and (os.name != 'nt' or os.path.splitdrive(file)[0]):
+    if os.path.isabs(file):
         return ['']
     if path is None:
         path = os.environ.get('PATH', [])
