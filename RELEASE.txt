@@ -50,6 +50,10 @@ CHANGED/ENHANCED EXISTING FUNCTIONALITY
 - Minor cleanups in SCons/Script/__init__.py - remove stale commented out
   globals, improve comment about globals, typos, etc.
 
+- Modernize the six remaining unittest files that launched the "old way",
+  i.e. not by calling unittest.main().  Three were trivisl, the others
+  required a bit more fiddling. (Issue #3113)
+
 FIXES
 -----
 

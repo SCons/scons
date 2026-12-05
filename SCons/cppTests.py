@@ -24,8 +24,6 @@
 import atexit
 import unittest
 
-import TestUnit
-
 import SCons.cpp as cpp
 
 
@@ -1151,20 +1149,18 @@ class fileTestCase(unittest.TestCase):
         assert p.files == ['f1.h', 'f2.h', 'f3.h', 'f2.h', 'f1.h'], p.files
 
 
+def load_tests(loader, tests, pattern):
+    """Load only the concrete test cases.
+
+    The cppTestCase and cppAllTestCase base classes also define test_*
+    methods, but have no cpp_class attribute, so they must not be
+    collected by the default loader.
+    """
+    suite = unittest.TestSuite()
+    for test_class in (PreProcessorTestCase, DumbPreProcessorTestCase, fileTestCase):
+        suite.addTests(loader.loadTestsFromTestCase(test_class))
+    return suite
+
 
 if __name__ == '__main__':
-    suite = unittest.TestSuite()
-    tclasses = [ PreProcessorTestCase,
-                 DumbPreProcessorTestCase,
-                 fileTestCase,
-               ]
-    for tclass in tclasses:
-        loader = unittest.TestLoader()
-        loader.testMethodPrefix = 'test_'
-        names = loader.getTestCaseNames(tclass)
-        try:
-            names = sorted(set(names))
-        except NameError:
-            pass
-        suite.addTests(list(map(tclass, names)))
-    TestUnit.run(suite)
+    unittest.main()
