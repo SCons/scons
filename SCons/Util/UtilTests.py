@@ -501,19 +501,17 @@ class UtilTestCase(unittest.TestCase):
     def test_get_native_path(self) -> None:
         """Test the get_native_path() function."""
         import tempfile
-        f, filename = tempfile.mkstemp(text=True)
-        os.close(f)
-        data = '1234567890 ' + filename
-        try:
+
+        # Include spaces in the path: Cygwin's cygpath must be called
+        # with the path as a single argument, not interpolated into a shell
+        # command (issue #2302).
+        with tempfile.TemporaryDirectory(prefix='get_native_path space ') as tempdir:
+            filename = os.path.join(tempdir, 'test file.txt')
+            data = '1234567890 ' + filename
             with open(filename, 'w') as file:
                 file.write(data)
             with open(get_native_path(filename), 'r') as native:
                 assert native.read() == data
-        finally:
-            try:
-                os.unlink(filename)
-            except OSError:
-                pass
 
     def test_CLVar(self) -> None:
         """Test the command-line construction variable class"""

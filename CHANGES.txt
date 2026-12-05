@@ -174,6 +174,10 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       globals, improve comment about globals, typos, etc.
     - Fix issue #2594, where a target with no sources (such as created out
       of whole cloth by a Command() call) don't get implicit cmd deps tracked.
+    - Add regression tests for two fixed cygwin issues (#2302, #2793)
+    - Modernize the six remaining unittest files that launched the "old way",
+      i.e. not by calling unittest.main().  Three were trivisl, the others
+      required a bit more fiddling. (Issue #3113)
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
