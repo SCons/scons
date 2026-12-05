@@ -13,6 +13,9 @@ NOTE: The last release to support Python 3.7 or Python 3.8 is 4.11.1
 RELEASE  VERSION/DATE TO BE FILLED IN LATER
 
   From boulea7:
+    - Keep Program() executable targets separate from same-named aliases
+      so an alias can group programs built in multiple variant directories
+      (issue #1848).
     - Ignore semicolon-separated USE and INCLUDE statements in Fortran !
       comments and character literals (issue #4454). Ambiguous column-six !
       continuation markers remain unchanged.
