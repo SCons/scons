@@ -147,6 +147,12 @@ FIXES
 - Fix issue #2594, where a target with no sources (such as created out
   of whole cloth by a Command() call) don't get implicit cmd deps tracked.
 
+- Tool modules: a module that defines a non-callable 'options' attribute
+  (a reserved entry point used to register command-line variables) now
+  fails with a UserError naming the offending tool module, instead of an
+  obscure TypeError. The reserved entry point is now documented in the
+  Tool Modules section of the man page. (issue #2361)
+
 IMPROVEMENTS
 ------------
 
