@@ -644,8 +644,44 @@ class SConfBase:
             source = None
             target = None
 
-        action = builder.builder.action.get_contents(target=target, source=[source], env=self.env)
-        actionsig = SCons.Util.hash_signature(action)
+        builder_obj = builder.builder
+        source_for_action = [source]
+        action_contents = []
+
+        # Some builders (for example Object) can have source files
+        # translated by a source builder (for example .y to .c). In that
+        # case the builder's own action is selected by the suffix of the
+        # translated source, so using the original source suffix here would
+        # fail. Follow the source builder(s) and include their actions in
+        # the signature.
+        action_env = self.env
+        cmdgen = getattr(builder_obj, 'cmdgen', None)
+        if source is not None and cmdgen is not None:
+            ext = os.path.splitext(source.name)[1]
+            if ext not in cmdgen:
+                # Use the same environment override that the actual builder
+                # call below will use, so intermediate sources don't get
+                # registered with a different environment.
+                action_env = self.env.Override({'SCONF_NODE': True})
+                source_for_action = builder_obj.src_builder_sources(
+                    action_env, [source], SCons.Builder.OverrideWarner({})
+                )
+                for s in source_for_action:
+                    if s.has_builder():
+                        action_contents.append(
+                            s.builder.action.get_contents(
+                                target=s, source=[source], env=action_env
+                            )
+                        )
+
+        action = builder_obj.action.get_contents(
+            target=target, source=source_for_action, env=action_env
+        )
+        if action_contents:
+            action_contents.append(action)
+            actionsig = SCons.Util.hash_signature(action_contents)
+        else:
+            actionsig = SCons.Util.hash_signature(action)
         f = "_".join([f, actionsig])
 
         pref = self.env.subst( builder.builder.prefix )
