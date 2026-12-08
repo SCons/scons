@@ -28,10 +28,11 @@ will usually be imported through the generic SCons.Platform.Platform()
 selection method.
 """
 
+import os
 import sys
 
-from . import posix
 from SCons.Platform import TempFileMunge
+from . import posix
 
 CYGWIN_DEFAULT_PATHS = []
 if sys.platform == 'win32':
@@ -54,3 +55,14 @@ def generate(env) -> None:
     env['TEMPFILEPREFIX'] = '@'
     env['MAXLINELENGTH']  = 2048
     env['HOST_OS'] = 'cygwin'
+
+    # MSYS2's /etc/profile rewrites TMP and TEMP to the POSIX path /tmp,
+    # but saves the original native Windows paths in ORIGINAL_TMP and
+    # ORIGINAL_TEMP.  Tools native to Windows (such as a mingw gcc) need
+    # a native temp directory; /tmp is not usable by them.  Only act if
+    # these are set, which distinguishes MSYS2 from real Cygwin.
+    tmp = os.environ.get('ORIGINAL_TMP')
+    temp = os.environ.get('ORIGINAL_TEMP')
+    if tmp or temp:
+        env['ENV']['TMP'] = tmp or temp
+        env['ENV']['TEMP'] = temp or tmp
