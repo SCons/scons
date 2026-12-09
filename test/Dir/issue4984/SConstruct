@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright The SCons Foundation
+
+import sys
+
+env = Environment(PYTHON=sys.executable)
+incname = ARGUMENTS.get('INC', 'inc1')
+env['INCDIR'] = Dir(f'#/{incname}/include')
+env.Command('out.txt', [], '$PYTHON write_arg.py $TARGET ${INCDIR}')

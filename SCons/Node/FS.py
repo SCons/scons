@@ -1996,6 +1996,15 @@ class Dir(Base):
         contents = self.get_contents()
         return hash_signature(contents)
 
+    def for_signature(self) -> str:
+        # Return the directory's internal path, not just its basename, so
+        # that changing a directory used in a command line (for example an
+        # include path switched from foo-1.2.3/include to foo-1.3.0/include)
+        # is reflected in the command signature. Prefer this over the
+        # absolute path, which can change because of symlinks or remapped
+        # network paths.
+        return self.get_internal_path()
+
     def do_duplicate(self, src: Node) -> None:
         pass
 
