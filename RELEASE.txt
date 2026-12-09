@@ -153,6 +153,9 @@ FIXES
   obscure TypeError. The reserved entry point is now documented in the
   Tool Modules section of the man page. (issue #2361)
 
+- Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
+  let the framework figure it out.
+
 IMPROVEMENTS
 ------------
 

@@ -186,6 +186,8 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       non-callable 'options' attribute. 'options' is a reserved tool-module
       entry point used to register command-line variables; a non-callable
       value previously produced an obscure TypeError (issue #2361).
+    - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
+      let the framework figure it out.
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
