@@ -160,6 +160,11 @@ FIXES
 - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
   let the framework figure it out.
 
+- Methods added with AddMethod(), and builders, are no longer re-bound on
+  the base environment when accessed through an override environment.
+  This could make later use of the base environment silently use the
+  override's variable values (issue #2429).
+
 IMPROVEMENTS
 ------------
 

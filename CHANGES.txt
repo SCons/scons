@@ -192,6 +192,12 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       even though the basename is unchanged (issue #4984)
     - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
       let the framework figure it out.
+    - Calling a method added with AddMethod(), or using a builder, through
+      an environment with overrides no longer re-binds that method or
+      builder on the base environment. Previously the base environment
+      could silently start using the override's construction variable
+      values after an override environment had accessed the method or
+      builder (issue #2429).
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
