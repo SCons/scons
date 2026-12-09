@@ -153,6 +153,11 @@ FIXES
   obscure TypeError. The reserved entry point is now documented in the
   Tool Modules section of the man page. (issue #2361)
 
+- Directory Nodes used in a command line now contribute their full path to
+  the command signature, so changing a directory such as an include path
+  from foo-1.2.3/include to foo-1.3.0/include triggers a rebuild even
+  though the basename is unchanged. (issue #4984)
+
 IMPROVEMENTS
 ------------
 

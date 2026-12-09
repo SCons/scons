@@ -186,6 +186,10 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       non-callable 'options' attribute. 'options' is a reserved tool-module
       entry point used to register command-line variables; a non-callable
       value previously produced an obscure TypeError (issue #2361).
+    - Directory Nodes used in a command line now contribute their full path
+      to the command signature, so changing a directory such as an include
+      path from foo-1.2.3/include to foo-1.3.0/include triggers a rebuild
+      even though the basename is unchanged (issue #4984)
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
