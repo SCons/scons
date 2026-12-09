@@ -49,6 +49,7 @@ sys.exit(0)
 """)
 
 database_name = test.get_sconsignname()
+database_filename = test.get_sconsignfilename()
 #
 test.write('SConstruct', """
 import %(use_dbm)s
@@ -72,9 +73,9 @@ test.run()
 test.must_exist(test.workpath('{}.dat'.format(database_name)))
 test.must_exist(test.workpath('{}.dir'.format(database_name)))
 test.must_not_exist(test.workpath('{}'.format(database_name)))
-test.must_not_exist(test.workpath('{}.dblite'.format(database_name)))
+test.must_not_exist(test.workpath(database_filename))
 test.must_not_exist(test.workpath('subdir', '{}'.format(database_name)))
-test.must_not_exist(test.workpath('subdir', '{}.dblite'.format(database_name)))
+test.must_not_exist(test.workpath('subdir', database_filename))
 test.must_not_exist(test.workpath('subdir', '{}.dat'.format(database_name)))
 test.must_not_exist(test.workpath('subdir', '{}.dir'.format(database_name)))
 
@@ -88,9 +89,9 @@ test.up_to_date(arguments='.')
 test.must_exist(test.workpath('{}.dat'.format(database_name)))
 test.must_exist(test.workpath('{}.dir'.format(database_name)))
 test.must_not_exist(test.workpath('{}'.format(database_name)))
-test.must_not_exist(test.workpath('{}.dblite'.format(database_name)))
+test.must_not_exist(test.workpath(database_filename))
 test.must_not_exist(test.workpath('subdir', '{}'.format(database_name)))
-test.must_not_exist(test.workpath('subdir', '{}.dblite'.format(database_name)))
+test.must_not_exist(test.workpath('subdir', database_filename))
 test.must_not_exist(test.workpath('subdir', '{}.dat'.format(database_name)))
 test.must_not_exist(test.workpath('subdir', '{}.dir'.format(database_name)))
 

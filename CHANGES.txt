@@ -190,6 +190,8 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       to the command signature, so changing a directory such as an include
       path from foo-1.2.3/include to foo-1.3.0/include triggers a rebuild
       even though the basename is unchanged (issue #4984)
+    - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
+      let the framework figure it out.
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
