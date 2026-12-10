@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright The SCons Foundation
+
+import os
+
+env = Environment(tools=['javac'])
+
+# Find the javac which the build will run, the same way the action
+# will find it.
+javac = None
+for d in env['ENV']['PATH'].split(os.pathsep):
+    for name in ('javac', 'javac.exe'):
+        p = os.path.join(d, name)
+        if os.path.isfile(p):
+            javac = p
+            break
+    if javac:
+        break
+
+print("JAVAC:", javac)
+for path in env['JAVAINCLUDES']:
+    print("INCLUDE:", path)
