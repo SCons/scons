@@ -1997,13 +1997,12 @@ class Dir(Base):
         return hash_signature(contents)
 
     def for_signature(self) -> str:
-        # Return the directory's internal path, not just its basename, so
-        # that changing a directory used in a command line (for example an
-        # include path switched from foo-1.2.3/include to foo-1.3.0/include)
-        # is reflected in the command signature. Prefer this over the
-        # absolute path, which can change because of symlinks or remapped
-        # network paths.
-        return self.get_internal_path()
+        # Like Base.for_signature(), but include the directory path so that
+        # using a different directory (e.g. an include dir from another
+        # version of a dependency) changes the signature.  Use the
+        # top-relative path: it is stable for nodes reached through a
+        # Repository, which is what makes up-to-date checks work there.
+        return self.get_tpath()
 
     def do_duplicate(self, src: Node) -> None:
         pass

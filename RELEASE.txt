@@ -160,6 +160,10 @@ FIXES
 - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
   let the framework figure it out.
 
+- The Java tool no longer lets the existence of a variant directory change
+  the default javac source path, which could cause spurious rebuilds of Java
+  classes.
+
 IMPROVEMENTS
 ------------
 

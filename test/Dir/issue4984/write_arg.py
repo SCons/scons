@@ -4,5 +4,5 @@
 
 import sys
 
-with open(sys.argv[1], 'w') as f:
-    f.write(sys.argv[2] + '\n')
+with open(sys.argv[1], 'w', newline='') as f:
+    f.write(sys.argv[2].replace('\\', '/') + '\n')
