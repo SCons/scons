@@ -137,6 +137,7 @@ FIXES
   only the top-level SConstruct directory was on the compile line,
   so VariantDir builds (and any source in a subdirectory) failed with
   "unable to read module" (issue #813).
+
 - Fix a problem where $TEMPFILEPREFIX with a trailing space did not
   cause the prefix to be separated from the temporary path, which was
   a problem for compilers that need that. Fixes #1914.
@@ -163,6 +164,14 @@ FIXES
 - The Java tool no longer lets the existence of a variant directory change
   the default javac source path, which could cause spurious rebuilds of Java
   classes.
+
+- Java tool refactored: find the JDK which is used once, and take the Java
+  tools and the JNI include files from it. The JNI include paths (JAVAINCLUDES)
+  were found by globbing for every JDK which happens to be installed,
+  so they could point at a different JDK than the javac which compiles
+  the classes. They now come from the JDK of the javac which will be
+  used, which also honours an explicitly set JAVAC.
+
 
 IMPROVEMENTS
 ------------
