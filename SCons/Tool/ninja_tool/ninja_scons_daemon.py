@@ -186,11 +186,14 @@ def daemon_thread_func():
                                 error_output += error_q.get(block=False, timeout=0.01)
                             except queue.Empty:
                                 break
-                        shared_state.error_nodes += [{"node": building_node, "error": error_output}]
-                        daemon_ready = True
-                        building_node = None
+                        # The node is done, with an error. SCons is ready for the
+                        # next command only at the prompt that follows this line.
                         with building_cv:
-                            building_cv.notify()
+                            if building_node is not None:
+                                shared_state.error_nodes += [{"node": building_node, "error": error_output}]
+                                shared_state.finished_building += [building_node]
+                            building_cv.notify_all()
+                        building_node = None
 
                     elif line == "scons>>>":
                         shared_state.startup_output = ''
@@ -199,8 +202,12 @@ def daemon_thread_func():
                         with error_q.mutex:
                             error_q.queue.clear()
                         daemon_ready = True
+                        # SCons is back at its prompt: the node of its last
+                        # build command is built now, not when it was sent.
                         with building_cv:
-                            building_cv.notify()
+                            if building_node is not None:
+                                shared_state.finished_building += [building_node]
+                            building_cv.notify_all()
                         building_node = None
 
             # while there is input to process...
@@ -237,8 +244,6 @@ def daemon_thread_func():
 
                     p.stdin.write(input_command.encode("utf-8"))
                     p.stdin.flush()
-                    with building_cv:
-                        shared_state.finished_building += [building_node]
                     daemon_ready = False
 
             if shared_state.daemon_needs_to_shutdown:
@@ -285,7 +290,16 @@ def server_thread_func() -> None:
                     keep_alive_timer = timer()
 
                     daemon_log(f"Got request: {build[0]}")
-                    input_q.put(build[0])
+                    # A result from an earlier request for this node is not
+                    # the result of this one: SCons builds the node again.
+                    with building_cv:
+                        shared_state.finished_building = [
+                            node for node in shared_state.finished_building if node != build[0]
+                        ]
+                        shared_state.error_nodes = [
+                            error_node for error_node in shared_state.error_nodes if error_node["node"] != build[0]
+                        ]
+                        input_q.put(build[0])
 
                     def pred() -> bool:
                         return build[0] in shared_state.finished_building
