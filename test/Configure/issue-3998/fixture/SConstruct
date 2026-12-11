@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright The SCons Foundation
+
+import sys
+
+yacc_test_text = """
+%token MSG
+%start ROOT
+%%
+ROOT: MSG;
+%%
+"""
+
+def CheckYacc(context):
+    context.Message('Checking for yacc... ')
+    result = context.TryCompile(yacc_test_text, '.y')
+    context.Result(result)
+    return result
+
+env = Environment(tools=['default', 'yacc'])
+env['YACC'] = f'{sys.executable} fake_yacc.py'
+conf = Configure(env, custom_tests={'CheckYacc': CheckYacc})
+if not conf.CheckYacc():
+    print('yacc is broken')
+env = conf.Finish()
