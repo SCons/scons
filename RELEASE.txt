@@ -164,6 +164,11 @@ FIXES
   the default javac source path, which could cause spurious rebuilds of Java
   classes.
 
+- ninja tool: the SCons daemon now exits with an error when its request
+  server cannot open its port (for example a port in a range Windows
+  reserved). Before, the daemon lived on without a server and the ninja
+  build hung with no error.
+
 IMPROVEMENTS
 ------------
 
