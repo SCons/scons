@@ -98,6 +98,12 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - Remove the legacy job scheduler and the "legacy_sched_deprecated"
       experimental feature flag.
 
+  From newTomas:
+    - ninja tool: the SCons daemon now exits with an error when its request
+      server cannot open its port (for example a port in a range Windows
+      reserved). Before, the daemon lived on without a server and the ninja
+      build hung with no error.
+
   From Roshan Ramani:
     - Fix the second Value() example in the manpage, which never ran its
       builder: it wrapped the Value Nodes in another Value() and nothing
