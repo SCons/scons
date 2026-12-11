@@ -247,6 +247,8 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       index and cross-page links only work when served over HTTP. You have
       to ask for these explicitly. Serves on 8000; add PORT=8888 on cmdline
       to select a non-default port.
+    - Add more notes on test development (intended for wiki at
+      DevGuide-TestingMethodology).
 
   From Zhaoqi Xu:
     - ParseDepends() now treats Windows drive-letter colons as part of the
