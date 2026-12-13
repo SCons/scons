@@ -211,6 +211,7 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - User Guide improvements:
       * Removed the out-of-date table of option names for SetOption and
         GetOption and instead point to the maintained tables in Appendix D.
+    - API Docs: Added some clarifying docstrings for rfile, exists and rexists.
     - Add serve-docs and stop-docs aliases to the local doc build: they start
       and stop a small detached HTTP server for the built documentation in
       build/doc. This is needed to view the Sphinx API docs, whose search
