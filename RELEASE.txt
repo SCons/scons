@@ -163,6 +163,10 @@ FIXES
 - The Java tool no longer lets the existence of a variant directory change
   the default javac source path, which could cause spurious rebuilds of Java
   classes.
+- Configure: custom checks using TryCompile() (and TryBuild() with builders
+  that use source builders) now work with source extensions translated by
+  a source builder, such as yacc .y files, instead of failing while
+  constructing the temporary test filename. Fixes #3998.
 
 IMPROVEMENTS
 ------------
