@@ -279,6 +279,8 @@ DEVELOPMENT
 
 - Bump Python version in GitHub Actions to 3.15, where applicable.
 
+- API Docs: Added some clarifying docstrings for rfile, exists and rexists.
+
 Thanks to the following contributors listed below for their contributions to this release.
 ==========================================================================================
 .. code-block:: text

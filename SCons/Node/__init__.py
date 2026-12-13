@@ -1279,7 +1279,7 @@ class Node(metaclass=NoSlotsPyPy):
         return _exists_map[self._func_exists](self)
 
     def rexists(self) -> bool:
-        """Does this node exist locally or in a repository?
+        """Does this node exist locally, in a repository, or a variant dir?
 
         Unlike :meth:`exists`, also finds sources in a variant directory
         created with ``duplicate=False`` (SCons treats them like repository
