@@ -25,8 +25,6 @@
 import os
 import unittest
 
-import TestUnit
-
 import SCons.Errors
 import SCons.Tool
 
@@ -143,7 +141,4 @@ class ToolTestCase(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    loader = unittest.TestLoader()
-    loader.testMethodPrefix = 'test_'
-    suite = loader.loadTestsFromTestCase(ToolTestCase)
-    TestUnit.run(suite)
+    unittest.main()

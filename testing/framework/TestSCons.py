@@ -289,6 +289,10 @@ class TestSCons(TestCommon):
     scons_version = SConsVersion
     javac_is_gcj = False
 
+    # Storage suffix used by the default signature database.  Tests that opt
+    # into another backend can override this or pass a suffix explicitly.
+    sconsign_suffix = ".dblite"
+
     def __init__(self, **kw) -> None:
         """Initialize an SCons testing object.
 
@@ -789,44 +793,77 @@ if True:
         return result
 
     def get_sconsignname(self) -> str:
-        """Get the scons database name used, and return both the prefix and full filename.
+        """Return the basename of the default signature database.
 
-        if the user left the options defaulted AND the default algorithm set by
-        SCons is md5, then set the database name to be the special default name
+        If the user left the options defaulted and the default algorithm set by
+        SCons is md5, the special default name ``.sconsign`` is used.  Otherwise
+        the name includes the hash algorithm, for example ``.sconsign_sha1``.
 
-        otherwise, if it defaults to something like 'sha1' or the user explicitly
-        set 'md5' as the hash format, set the database name to .sconsign_<algorithm>
-        eg .sconsign_sha1, etc.
-
-        Returns:
-            a pair containing: the current dbname, the dbname.dblite filename
-
-        TODO: docstring is not truthful about returning "both" - but which to fix?
-            Say it returns just basename, or return both?
-        TODO: has no way to account for an ``SConsignFile()`` call which might assign
-            a different dbname. Document that it's only useful for hash testing?
+        This does not account for an ``SConsignFile()`` call that assigns a
+        different name; it is primarily useful for hash-format testing.
         """
         hash_format = get_hash_format()
         current_hash_algorithm = get_current_hash_algorithm_used()
         if hash_format is None and current_hash_algorithm == 'md5':
             return ".sconsign"
-        else:
-            database_prefix = f".sconsign_{current_hash_algorithm}"
-            return database_prefix
+        return f".sconsign_{current_hash_algorithm}"
 
-    def unlink_sconsignfile(self, name: str = '.sconsign.dblite') -> None:
-        """Delete the sconsign file.
-
-        Provides a hook to do special things for the sconsign DB,
-        although currently it just calls unlink.
+    def get_sconsignfilename(self, suffix: str | None = None) -> str:
+        """Return the default signature-database filename.
 
         Args:
-            name: expected name of sconsign file
-
-        TODO: deal with suffix if :meth:`getsconsignname` does not provide it.
-            How do we know, since multiple formats are allowed?
+            suffix: storage suffix, defaulting to :attr:`sconsign_suffix`
         """
+        if suffix is None:
+            suffix = self.sconsign_suffix
+        return self.get_sconsignname() + suffix
+
+    def find_sconsign_files(
+        self,
+        suffixes: tuple[str, ...] | None = None,
+        *,
+        name: str | None = None,
+    ) -> list[str]:
+        """Find signature databases in the test work directory.
+
+        ``suffixes`` defaults to the configured database suffix plus the empty
+        suffix, which covers both a global ``.sconsign.dblite`` and the legacy
+        per-directory ``.sconsign`` files.  ``name`` can override the default
+        basename for tests that use ``SConsignFile()`` with an explicit name.
+        """
+        if suffixes is None:
+            suffixes = (self.sconsign_suffix, "")
+        if name is None:
+            name = self.get_sconsignname()
+        wanted = {name + suffix for suffix in suffixes}
+
+        result = []
+        for root, dirs, files in os.walk(self.workdir or "."):
+            dirs.sort()
+            for name in sorted(wanted.intersection(files)):
+                result.append(os.path.join(root, name))
+        return sorted(result)
+
+    def unlink_sconsignfile(self, name: str | None = None) -> None:
+        """Delete one signature database.
+
+        Provides a hook to do special things for the sconsign DB, although
+        currently it just calls unlink.  With no argument, removes the default
+        database for the current hash format and storage suffix.
+        """
+        if name is None:
+            name = self.get_sconsignfilename()
         return self.unlink(name)
+
+    def unlink_sconsignfiles(
+        self,
+        suffixes: tuple[str, ...] | None = None,
+        *,
+        name: str | None = None,
+    ) -> None:
+        """Delete all signature databases found by :meth:`find_sconsign_files`."""
+        for path in self.find_sconsign_files(suffixes, name=name):
+            self.unlink(path)
 
     def java_ENV(self, version: str | None = None):
         """Initialize JAVA SDK environment.

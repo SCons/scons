@@ -286,6 +286,18 @@ class Tool:
         env.AppendUnique(TOOLS=[self.name])
         if hasattr(self, 'options'):
             import SCons.Variables
+            if not callable(self.options):
+                # 'options' is a reserved entry point in tool modules:
+                # it must be a function registering command-line options.
+                # Fail predictably instead of dying inside Python with
+                # "TypeError: 'foo' object is not callable" (issue #2361).
+                msg = (
+                    f"Tool module '{self.name}' defines a non-callable "
+                    "'options' attribute; 'options' is reserved for a "
+                    "tool hook options(opts) that registers command-line "
+                    "variables. Rename the attribute or make it callable."
+                )
+                raise SCons.Errors.UserError(msg)
             if 'options' not in env:
                 from SCons.Script import ARGUMENTS
                 env['options'] = SCons.Variables.Variables(args=ARGUMENTS)

@@ -12,6 +12,10 @@ NOTE: The last release to support Python 3.7 or Python 3.8 is 4.11.1
 
 RELEASE  VERSION/DATE TO BE FILLED IN LATER
 
+  From Aman Boronbaev:
+    - Check absolute program names in WhereIs() and Detect() even if there
+      are no search path entries (issue #2716).
+
   From boulea7:
     - Ignore semicolon-separated USE and INCLUDE statements in Fortran !
       comments and character literals (issue #4454). Ambiguous column-six !
@@ -181,6 +185,27 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - Keep cache retrieval compatible with custom CACHEDIR_CLASS overrides of
       copy_from_cache(). Now even more like cache pushing - the file is copied
       to a tmpdir at the destination, then renamed into the target. New test.
+    - Minor cleanups in SCons/Script/__init__.py - remove stale commented out
+      globals, improve comment about globals, typos, etc.
+    - Fix issue #2594, where a target with no sources (such as created out
+      of whole cloth by a Command() call) don't get implicit cmd deps tracked.
+    - Add regression tests for two fixed cygwin issues (#2302, #2793)
+    - Modernize the six remaining unittest files that launched the "old way",
+      i.e. not by calling unittest.main().  Three were trivisl, the others
+      required a bit more fiddling. (Issue #3113)
+    - Tool modules: raise a clear UserError when a module defines a
+      non-callable 'options' attribute. 'options' is a reserved tool-module
+      entry point used to register command-line variables; a non-callable
+      value previously produced an obscure TypeError (issue #2361).
+    - Directory Nodes used in a command line now contribute their full path
+      to the command signature, so changing a directory such as an include
+      path from foo-1.2.3/include to foo-1.3.0/include triggers a rebuild
+      even though the basename is unchanged (issue #4984)
+    - The Java tool no longer derives the default javac source path from
+      whether a variant directory exists. That could make the action
+      signature change between runs and rebuild up-to-date Java targets.
+    - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
+      let the framework figure it out.
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
@@ -193,9 +218,11 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       * Add manpage descriptions for the six special source/target variables:
         SOURCES, TARGETS, CHANGED_SOURCES, CHANGED_TARGETS,
         UNCHANGED_SOURCES, UNCHANGED_TARGETS
+      * Add manpage description for a Tool Module's "options" function.
     - User Guide improvements:
       * Removed the out-of-date table of option names for SetOption and
         GetOption and instead point to the maintained tables in Appendix D.
+    - API Docs: Added some clarifying docstrings for rfile, exists and rexists.
     - Add serve-docs and stop-docs aliases to the local doc build: they start
       and stop a small detached HTTP server for the built documentation in
       build/doc. This is needed to view the Sphinx API docs, whose search

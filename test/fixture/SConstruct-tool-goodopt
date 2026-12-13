@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright The SCons Foundation
+
+DefaultEnvironment(tools=[])
+env = Environment(tools=['goodopt'], toolpath=['tools'])
+print("GOODOPT_RESULT=%s" % env.get('GOODOPT_RESULT'))

@@ -679,6 +679,7 @@ class Base(SCons.Node.Node):
         return SCons.Util.splitext(self.name)[1]
 
     def rfile(self):
+        """Return this node; non-file nodes have no alternate location."""
         return self
 
     def __getattr__(self, attr: str) -> Any:
@@ -1995,6 +1996,14 @@ class Dir(Base):
         directory should return the hash of its contents."""
         contents = self.get_contents()
         return hash_signature(contents)
+
+    def for_signature(self) -> str:
+        # Like Base.for_signature(), but include the directory path so that
+        # using a different directory (e.g. an include dir from another
+        # version of a dependency) changes the signature.  Use the
+        # top-relative path: it is stable for nodes reached through a
+        # Repository, which is what makes up-to-date checks work there.
+        return self.get_tpath()
 
     def do_duplicate(self, src: Node) -> None:
         pass
@@ -3628,6 +3637,14 @@ class File(Base):
 
     @SCons.Memoize.CountMethodCall
     def rfile(self) -> FileNode:
+        """Return the node which actually holds this file's contents.
+
+        Usually this is the node itself, but if the file is not at this
+        node's path, the source directory of a variant directory created
+        with ``duplicate=False`` and any repository directories are searched.
+        Use :meth:`exists` on the returned node to check for presence, or
+        :meth:`rexists` on this node as a shorthand.
+        """
         try:
             return self._memo['rfile']
         except KeyError:

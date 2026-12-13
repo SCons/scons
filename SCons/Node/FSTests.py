@@ -4223,7 +4223,7 @@ class SpecialAttrTestCase(unittest.TestCase):
         assert s == os.path.normpath('foo/bar'), s
         assert f.dir.is_literal(), f.dir
         for_sig = f.dir.for_signature()
-        assert for_sig == 'bar', for_sig
+        assert for_sig == os.path.normpath('foo/bar'), for_sig
 
         s = str(f.file)
         assert s == 'baz.blat', s

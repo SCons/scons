@@ -25,10 +25,8 @@
 import os
 import sys
 import unittest
-import copy
 
 import TestCmd
-import TestUnit
 
 from SCons.Tool.msvs import *
 from SCons.Tool.MSCommon.vs import SupportedVSList
@@ -390,6 +388,30 @@ regdata_cv = r'''[HKEY_LOCAL_MACHINE\Software\Microsoft\Windows\CurrentVersion]
 
 regdata_none = []
 
+
+def setUpModule() -> None:
+    """Set up the fake registry and file system for the tests."""
+    # only makes sense to test this on win32
+    if sys.platform != 'win32':
+        raise unittest.SkipTest(f"'{sys.platform}' is not win32")
+
+    SCons.Util.RegOpenKeyEx    = DummyOpenKeyEx
+    SCons.Util.RegEnumKey      = DummyEnumKey
+    SCons.Util.RegEnumValue    = DummyEnumValue
+    SCons.Util.RegQueryValueEx = DummyQueryValue
+    SCons.Tool.MSCommon.vc._find_vc_pdir_vswhere = DummyVsWhere
+
+    os.path.exists = DummyExists  # make sure all files exist :-)
+    os.path.isfile = DummyExists  # make sure all files are files :-)
+    os.path.isdir  = DummyExists  # make sure all dirs are dirs :-)
+
+    # XXX: overriding the os.environ is bad, but doing it
+    # correctly is too complicated for now. Those tests should
+    # be fixed
+    for k in ['VS71COMNTOOLS', 'VS80COMNTOOLS', 'VS90COMNTOOLS']:
+        os.environ.pop(k, None)
+
+
 class DummyEnv:
     def __init__(self, dict=None) -> None:
         self.fs = SCons.Node.FS.FS()
@@ -592,7 +614,7 @@ def DummyVsWhere(msvc_version, vswhere_exe):
     # not testing versions with vswhere, so return none
     return None
 
-class msvsTestCase(unittest.TestCase):
+class msvsTestCase:
     """This test case is run several times with different defaults.
     See its subclasses below."""
     def setUp(self) -> None:
@@ -807,7 +829,7 @@ class msvsTestCase(unittest.TestCase):
                 except OSError:
                     pass
 
-class msvs6aTestCase(msvsTestCase):
+class msvs6aTestCase(msvsTestCase, unittest.TestCase):
     """Test MSVS 6 Registry"""
     registry = DummyRegistry(regdata_6a + regdata_cv)
     default_version = '6.0'
@@ -822,7 +844,7 @@ class msvs6aTestCase(msvsTestCase):
     }
     default_install_loc = install_locs['6.0']
 
-class msvs6bTestCase(msvsTestCase):
+class msvs6bTestCase(msvsTestCase, unittest.TestCase):
     """Test Other MSVS 6 Registry"""
     registry = DummyRegistry(regdata_6b + regdata_cv)
     default_version = '6.0'
@@ -837,7 +859,7 @@ class msvs6bTestCase(msvsTestCase):
     }
     default_install_loc = install_locs['6.0']
 
-class msvs6and7TestCase(msvsTestCase):
+class msvs6and7TestCase(msvsTestCase, unittest.TestCase):
     """Test MSVS 6 & 7 Registry"""
     registry = DummyRegistry(regdata_6b + regdata_7 + regdata_cv)
     default_version = '7.0'
@@ -854,7 +876,7 @@ class msvs6and7TestCase(msvsTestCase):
     }
     default_install_loc = install_locs['7.0']
 
-class msvs7TestCase(msvsTestCase):
+class msvs7TestCase(msvsTestCase, unittest.TestCase):
     """Test MSVS 7 Registry"""
     registry = DummyRegistry(regdata_7 + regdata_cv)
     default_version = '7.0'
@@ -870,7 +892,7 @@ class msvs7TestCase(msvsTestCase):
     }
     default_install_loc = install_locs['7.0']
 
-class msvs71TestCase(msvsTestCase):
+class msvs71TestCase(msvsTestCase, unittest.TestCase):
     """Test MSVS 7.1 Registry"""
     registry = DummyRegistry(regdata_7_1 + regdata_cv)
     default_version = '7.1'
@@ -886,7 +908,7 @@ class msvs71TestCase(msvsTestCase):
     }
     default_install_loc = install_locs['7.1']
 
-class msvs8ExpTestCase(msvsTestCase): # XXX: only one still not working
+class msvs8ExpTestCase(msvsTestCase, unittest.TestCase): # XXX: only one still not working
     """Test MSVS 8 Express Registry"""
     registry = DummyRegistry(regdata_8exp + regdata_cv)
     default_version = '8.0'
@@ -902,7 +924,7 @@ class msvs8ExpTestCase(msvsTestCase): # XXX: only one still not working
     }
     default_install_loc = install_locs['8.0Exp']
 
-class msvs80TestCase(msvsTestCase):
+class msvs80TestCase(msvsTestCase, unittest.TestCase):
     """Test MSVS 8 Registry"""
     registry = DummyRegistry(regdata_80 + regdata_cv)
     default_version = '8.0'
@@ -918,7 +940,7 @@ class msvs80TestCase(msvsTestCase):
     }
     default_install_loc = install_locs['8.0']
 
-class msvs140TestCase(msvsTestCase):
+class msvs140TestCase(msvsTestCase, unittest.TestCase):
     """Test MSVS 140 Registry"""
     registry = DummyRegistry(regdata_140 + regdata_cv)
     default_version = '14.0'
@@ -930,7 +952,7 @@ class msvs140TestCase(msvsTestCase):
     }
     default_install_loc = install_locs['14.0']
 
-class msvsEmptyTestCase(msvsTestCase):
+class msvsEmptyTestCase(msvsTestCase, unittest.TestCase):
     """Test Empty Registry"""
     registry = DummyRegistry(regdata_none)
     default_version = SupportedVSList[0].version
@@ -945,57 +967,6 @@ class msvsEmptyTestCase(msvsTestCase):
     }
     default_install_loc = install_locs['8.0Exp']
 
+
 if __name__ == "__main__":
-
-    # only makes sense to test this on win32
-    if sys.platform != 'win32':
-        sys.stdout.write("NO RESULT for msvsTests.py:  '%s' is not win32\n" % sys.platform)
-        sys.exit(0)
-
-    SCons.Util.RegOpenKeyEx    = DummyOpenKeyEx
-    SCons.Util.RegEnumKey      = DummyEnumKey
-    SCons.Util.RegEnumValue    = DummyEnumValue
-    SCons.Util.RegQueryValueEx = DummyQueryValue
-    SCons.Tool.MSCommon.vc._find_vc_pdir_vswhere = DummyVsWhere
-
-    os.path.exists = DummyExists # make sure all files exist :-)
-    os.path.isfile = DummyExists # make sure all files are files :-)
-    os.path.isdir  = DummyExists # make sure all dirs are dirs :-)
-
-    exit_val = 0
-
-    test_classes = [
-        msvs6aTestCase,
-        msvs6bTestCase,
-        msvs6and7TestCase,
-        msvs7TestCase,
-        msvs71TestCase,
-        msvs8ExpTestCase,
-        msvs80TestCase,
-        msvs140TestCase,
-        msvsEmptyTestCase,
-    ]
-
-    for test_class in test_classes:
-        # DEBUG
-        # print("TEST: ", test_class.__doc__)
-        back_osenv = copy.deepcopy(os.environ)
-        try:
-            # XXX: overriding the os.environ is bad, but doing it
-            # correctly is too complicated for now. Those tests should
-            # be fixed
-            for k in ['VS71COMNTOOLS',
-                      'VS80COMNTOOLS',
-                      'VS90COMNTOOLS']:
-                if k in os.environ:
-                    del os.environ[k]
-
-            loader = unittest.TestLoader()
-            loader.testMethodPrefix = 'test_'
-            suite = loader.loadTestsFromTestCase(test_class)
-            if not TestUnit.cli.get_runner()().run(suite).wasSuccessful():
-                exit_val = 1
-        finally:
-            os.env = back_osenv
-
-    sys.exit(exit_val)
+    unittest.main()

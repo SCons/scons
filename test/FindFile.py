@@ -30,11 +30,13 @@ test = TestSCons.TestSCons()
 test.subdir('foo')
 test.subdir('bar')
 test.subdir(['bar', 'baz'])
+test.subdir('dir1')
 
 test.write('testfile1', 'test 1\n')
 test.write(['foo', 'testfile2'], 'test 2\n')
 test.write(['bar', 'testfile1'], 'test 3\n')
 test.write(['bar', 'baz', 'testfile2'], 'test 4\n')
+test.write(['dir1', 'camelCaseFoo'], 'camel case foo\n')
 test.write('source.txt', 'source content\n')
 
 test.write('SConstruct', """
@@ -52,6 +54,12 @@ file4 = env.FindFile('testfile2', ['$BAR/baz', 'foo', '.', 'bar'])
 with open(file4, 'r') as f:
     print(f.read(), end='')
 
+# Issue #2793: a mixed-case filename must be found on Cygwin (and msys, which
+#  uses cygwin runtime), where os.listdir() entries are cached in upper case.
+file5 = FindFile('camelCaseFoo', ['dir1'])
+with open(file5, 'r') as f:
+    print(f.read(), end='')
+
 # Test finding unbuilt derived files
 derived = env.Command('derived.txt', 'source.txt', Copy('$TARGET', '$SOURCE'))
 found_derived = FindFile('derived.txt', ['.'])
@@ -64,6 +72,7 @@ test 1
 test 3
 test 2
 test 4
+camel case foo
 Found derived: derived.txt
 """,
     build_str="""Copy("derived.txt", "source.txt")

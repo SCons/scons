@@ -2874,6 +2874,10 @@ def generate(env):
         wi = env.WhereIs('xxx.exe', os.pathsep.join(pathdirs_1234))
         assert wi == test.workpath(sub3_xxx_exe), wi
 
+        empty_env = self.TestEnvironment(ENV={'PATH': []})
+        self.assertEqual(empty_env.Detect(sub3_xxx_exe), sub3_xxx_exe)
+        self.assertIsNone(empty_env.Detect('xxx.exe'))
+
         if sys.platform == 'win32':
             wi = env.WhereIs('xxx', pathext = '')
             assert wi is None, wi

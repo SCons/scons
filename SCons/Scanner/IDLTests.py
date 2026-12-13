@@ -26,7 +26,6 @@ import os
 import os.path
 
 import TestCmd
-import TestUnit
 
 import SCons.Scanner.IDL
 import SCons.Node.FS
@@ -424,22 +423,5 @@ class IDLScannerTestCase12(unittest.TestCase):
         headers = ['f1.idl', 'f3.idl', 'd1/f2.idl']
         deps_match(self, deps, headers)
 
-
-def suite():
-    suite = unittest.TestSuite()
-    suite.addTest(IDLScannerTestCase1())
-    suite.addTest(IDLScannerTestCase2())
-    suite.addTest(IDLScannerTestCase3())
-    suite.addTest(IDLScannerTestCase4())
-    suite.addTest(IDLScannerTestCase5())
-    suite.addTest(IDLScannerTestCase6())
-    suite.addTest(IDLScannerTestCase7())
-    suite.addTest(IDLScannerTestCase8())
-    suite.addTest(IDLScannerTestCase9())
-    suite.addTest(IDLScannerTestCase10())
-    suite.addTest(IDLScannerTestCase11())
-    suite.addTest(IDLScannerTestCase12())
-    return suite
-
 if __name__ == "__main__":
-    TestUnit.run(suite())
+    unittest.main()
