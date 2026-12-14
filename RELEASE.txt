@@ -164,6 +164,11 @@ FIXES
   the default javac source path, which could cause spurious rebuilds of Java
   classes.
 
+- ninja tool: the SCons daemon answers a build request only after SCons has
+  built the requested node. Before, a repeated request, a request after a
+  failed build, or a node that failed once could get an early or stale
+  answer, and ninja left stale outputs behind.
+
 IMPROVEMENTS
 ------------
 

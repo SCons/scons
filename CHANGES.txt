@@ -98,6 +98,12 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - Remove the legacy job scheduler and the "legacy_sched_deprecated"
       experimental feature flag.
 
+  From newTomas:
+    - ninja tool: the SCons daemon no longer answers a build request before
+      SCons has built the requested node. A repeated request, a request after
+      a failed build, or a node that failed once could get an early or stale
+      answer, and ninja then dropped dependent edges because of restat.
+
   From Roshan Ramani:
     - Fix the second Value() example in the manpage, which never ran its
       builder: it wrapped the Value Nodes in another Value() and nothing
