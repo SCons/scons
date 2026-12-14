@@ -191,7 +191,8 @@ def initialize_do_splitdrive() -> None:
 initialize_do_splitdrive()
 
 
-# Used to avoid invoking os.path.normpath if not necessary.
+# Quick check for whether a lookup path needs normalization.  This gates the
+# custom normalizer below so clean paths (the common case) skip it.
 needs_normpath_check = re.compile(
     r'''
       # We need to renormalize the path if it contains any consecutive
@@ -1466,15 +1467,17 @@ class FS(LocalFS):
                     root = directory.root
 
         if needs_normpath is not None:
-            # Normalize a pathname. Will return the same result for
-            # equivalent paths.
+            # Normalize a pathname. Returns the same result for equivalent paths.
             #
-            # We take advantage of the fact that we have an absolute
-            # path here for sure. In addition, we know that the
-            # components of lookup path are separated by slashes at
-            # this point. Because of this, this code is about 2X
-            # faster than calling os.path.normpath() followed by
-            # replacing os.sep with '/' again.
+            # Use a custom normalizer rather than os.path.normpath() because
+            # SCons keeps an internal, OS-neutral path representation here: the
+            # drive/prefix has already been split off, components are separated
+            # by '/', and the result must remain '/'-separated.  os.path.normpath()
+            # applies platform-native slash and UNC/device rules (for example,
+            # ntpath returns backslashes and rewrites '//' prefixes), so its
+            # result would not match this representation.
+            #
+            # This relies on the path being absolute at this point,
             ins = p.split('/')[1:]
             outs = []
             for d in ins:
