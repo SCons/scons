@@ -164,6 +164,11 @@ FIXES
   the default javac source path, which could cause spurious rebuilds of Java
   classes.
 
+- AppendUnique() and PrependUnique() now split string values into words when
+  the construction variable is a CLVar, matching Append() and Prepend().
+  A string such as CCFLAGS='/this /is /a /test' previously became one quoted
+  command-line argument instead of four (issue #4262).
+
 IMPROVEMENTS
 ------------
 

@@ -195,6 +195,11 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       signature change between runs and rebuild up-to-date Java targets.
     - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
       let the framework figure it out.
+    - AppendUnique() and PrependUnique() now split string values into words
+      when the target construction variable is a CLVar, matching Append()
+      and Prepend(). Previously a string such as CCFLAGS='/this /is /a /test'
+      was added as one quoted command-line argument instead of four separate
+      arguments (issue #4262). Add unit tests.
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
