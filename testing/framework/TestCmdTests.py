@@ -2604,6 +2604,28 @@ class command_args_TestCase(TestCmdTestCase):
         expect = [run_env.workpath('new_prog_2')]
         self.assertEqual(expect, r)
 
+    def test_quoted_string_arguments(self) -> None:
+        test = TestCmd.TestCmd(workdir='')
+        command = [sys.executable, '-c', 'import sys; print(repr(sys.argv[1:]))']
+        cases = [
+            ('arg1 arg2="quoted"', ['arg1', 'arg2="quoted"']),
+            ('arg1 arg2="quoted with space"', ['arg1', 'arg2="quoted with space"']),
+            ("arg1 arg2='quoted with space'", ['arg1', "arg2='quoted with space'"]),
+            ("-I'Headers With Spaces' --show", ["-I'Headers With Spaces'", '--show']),
+            (r'TEST="a \"quoted\" value" end', [r'TEST="a \"quoted\" value"', 'end']),
+            (r'SDK="C:\Program Files\SDK" end', [r'SDK="C:\Program Files\SDK"', 'end']),
+            ("-I'foo bar'/include -Os", ["-I'foo bar'/include", "-Os"]),
+            ("don't touch dogs' toys", ["don't", "touch", "dogs'", "toys"]),
+            ("don't change you're", ["don't", 'change', "you're"]),
+            ("don't choose ''", ["don't", 'choose', "''"]),
+            ('arg1 arg2="unclosed quote', ['arg1', 'arg2="unclosed', 'quote']),
+        ]
+        for arguments, expected in cases:
+            with self.subTest(arguments=arguments):
+                test.run(program=command, arguments=arguments)
+                self.assertEqual(test.status, 0)
+                self.assertEqual(test.stdout(), f'{expected!r}\n')
+
 
 class start_TestCase(TestCmdTestCase):
     def setup_run_scripts(self):
