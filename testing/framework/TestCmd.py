@@ -1721,6 +1721,9 @@ class TestCmd:
         String *arguments* are split on whitespace outside quoted spans,
         retaining the quotes. An apostrophe after a word character is
         literal unless it follows a single-letter option such as -I.
+        Inside double quotes a backslash escapes the next character, so
+        leave off a trailing backslash on a path ("C:\\dir") or write
+        it as a double backslash ("C:\\dir\\\\").
         Pass a list to specify the exact argument vector.
 
         If *arguments* is a dict then will create arguments with KEY+VALUE

@@ -2619,12 +2619,18 @@ class command_args_TestCase(TestCmdTestCase):
             ("don't change you're", ["don't", 'change', "you're"]),
             ("don't choose ''", ["don't", 'choose', "''"]),
             ('arg1 arg2="unclosed quote', ['arg1', 'arg2="unclosed', 'quote']),
+            (r'-C "C:\dir\\" "b c"', ['-C', r'"C:\dir\\"', '"b c"']),
+            (r'-C "C:\dir" "b c"', ['-C', r'"C:\dir"', '"b c"']),
         ]
         for arguments, expected in cases:
             with self.subTest(arguments=arguments):
-                test.run(program=command, arguments=arguments)
-                self.assertEqual(test.status, 0)
-                self.assertEqual(test.stdout(), f'{expected!r}\n')
+                self.assertEqual(TestCmd.split_arguments(arguments), expected)
+
+        # One end-to-end check that the split arguments reach the child.
+        expected = ['arg1', 'arg2="quoted with space"']
+        test.run(program=command, arguments='arg1 arg2="quoted with space"')
+        self.assertEqual(test.status, 0)
+        self.assertEqual(test.stdout(), f'{expected!r}\n')
 
 
 class start_TestCase(TestCmdTestCase):

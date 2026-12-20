@@ -729,6 +729,11 @@ An apostrophe after a word character is literal, as in ``don't``, except
 after a single-letter option such as ``-I``. For example,
 ``-I'foo bar'/include`` stays together as one argument.
 
+Inside double quotes a backslash escapes the next character, so a
+backslash just before a closing quote does not end the quoted span.
+Leave off a trailing backslash on a path (``"C:\dir"``), double it
+(``"C:\dir\\"``), or pass a list.
+
 Use a list to pass an exact argument vector. For example, to keep the
 space without including literal quotes, use::
 
