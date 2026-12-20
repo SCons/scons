@@ -62,7 +62,7 @@ test.write(['subdir', 'f4.in'], "subdir/f4.in\n")
 test.run()
 
 database_name = test.get_sconsignname()
-database_filename = database_name + ".dblite"
+database_filename = test.get_sconsignfilename()
 
 test.must_exist(test.workpath(database_filename))
 test.must_not_exist(test.workpath(database_name))

@@ -37,7 +37,7 @@ test.subdir('work1', ['work1', 'sub'],
             'work2', ['work2', 'sub'])
 
 database_name = test.get_sconsignname()
-database_filename = database_name + ".dblite"
+database_filename = test.get_sconsignfilename()
 
 # for test1 we're using the default database filename
 work1__sconsign_dblite = test.workpath('work1', database_filename)

@@ -49,7 +49,7 @@ sys.exit(0)
 """)
 
 database_name = test.get_sconsignname()
-database_filename = database_name + '.dblite'
+database_filename = test.get_sconsignfilename()
 #
 test.write('SConstruct', """
 import %(use_dbm)s

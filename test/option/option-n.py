@@ -121,7 +121,7 @@ test.fail_test(not os.path.exists(test.workpath('f1.out')))
 expect = test.wrap_stdout("""\
 %(_python_)s build.py f1.out
 """ % locals())
-test.unlink(test.get_sconsignname()+'.dblite')
+test.unlink_sconsignfile()
 test.write('f1.out', "X1.out\n")
 test.run(arguments='-n f1.out', stdout=expect)
 test.run(arguments='-n f1.out', stdout=expect)
