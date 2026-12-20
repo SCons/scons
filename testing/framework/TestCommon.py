@@ -129,7 +129,7 @@ from collections import UserList
 from collections.abc import Callable
 
 from TestCmd import *
-from TestCmd import __all__, _split_arguments
+from TestCmd import __all__, split_arguments
 
 __all__.extend(
     [
@@ -304,9 +304,9 @@ class TestCommon(TestCmd):
                 return options
 
             if isinstance(options, str):
-                options = _split_arguments(options)
+                options = split_arguments(options)
             if isinstance(arguments, str):
-                arguments = _split_arguments(arguments)
+                arguments = split_arguments(arguments)
             arguments = options + arguments
 
         return arguments

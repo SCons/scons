@@ -369,20 +369,22 @@ def is_List(e):
     return isinstance(e, (list, UserList))
 
 
-def _split_arguments(arguments: str) -> list[str]:
+_ARG_SPLIT_RE = re.compile(
+    r"""
+    (?:
+        \\[\\'"]
+      | "(?:[^"\\]|\\.)*"
+      | (?:(?<!\w)|(?<!\S)-[A-Za-z])'(?:[^'\\]|\\.)*'
+      | \S
+    )+
+    """,
+    re.VERBOSE,
+)
+
+
+def split_arguments(arguments: str) -> list[str]:
     """Split a framework argument string while retaining literal quotes."""
-    return re.findall(
-        r"""
-        (?:
-            \\[\\'"]
-          | "(?:[^"\\]|\\.)*"
-          | (?:(?<!\w)|(?<!\S)-[A-Za-z])'(?:[^'\\]|\\.)*'
-          | \S
-        )+
-        """,
-        arguments,
-        re.VERBOSE,
-    )
+    return _ARG_SPLIT_RE.findall(arguments)
 
 
 def to_bytes(s):
@@ -1248,7 +1250,7 @@ class TestCmd:
                 cmd.extend([f"{k}={v}" for k, v in arguments.items()])
                 return cmd
             if isinstance(arguments, str):
-                arguments = _split_arguments(arguments)
+                arguments = split_arguments(arguments)
             cmd.extend(arguments)
         return cmd
 
