@@ -719,9 +719,23 @@ to run a test, which you can do using an *arguments* parameter::
 
    test.run(arguments="-O -v FOO=BAR")
 
-One caveat here: the way the parameter is processed is unavoidably
-different from typing on the command line - if you need it not to
-be split on spaces, pre-split it yourself, and pass the list, like::
+The framework splits a string on whitespace outside quoted spans.
+It keeps the quotes in the arguments passed to the child process.
+For example, the following passes one argument including the double quotes::
+
+   test.run(arguments='FOO="Two Words"')
+
+An apostrophe after a word character is literal, as in ``don't``, except
+after a single-letter option such as ``-I``. For example,
+``-I'foo bar'/include`` stays together as one argument.
+
+Inside double quotes a backslash escapes the next character, so a
+backslash just before a closing quote does not end the quoted span.
+Leave off a trailing backslash on a path (``"C:\dir"``), double it
+(``"C:\dir\\"``), or pass a list.
+
+Use a list to pass an exact argument vector. For example, to keep the
+space without including literal quotes, use::
 
    test.run(arguments=["-f", "SConstruct2", "FOO=Two Words"])
 

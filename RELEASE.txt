@@ -60,6 +60,9 @@ FIXES
 - WhereIs() and Detect() now find executables specified with an absolute
   path when the search path is an empty list.
 
+- Keep spaces and literal quotes together in quoted string arguments
+  passed to the test framework's subprocesses (issue #4586).
+
 - Ignore semicolon-separated USE and INCLUDE statements in Fortran !
   comments and character literals (issue #4454). Ambiguous column-six !
   continuation markers remain unchanged.
