@@ -4,12 +4,24 @@
 #
 # Copyright The SCons Foundation
 
+# TODO: issue #4376: since Python 3.12, CPython's posixpath.py does a test
+#   import of 'posix', expecting it to fail on win32. However, if
+#   SCons/Platform is in sys.path, it will find our posix module instead.
+#   This happens in this unittest, since it's the script path. Remove
+#   it before the stdlib imports. Better way to handle this problem?
+
+import sys
+
+if 'Platform' in sys.path[0]:
+    platpath = sys.path.pop(0)
+# pylint: disable=wrong-import-position
 import collections
 import os
 import unittest
 from unittest.mock import patch
 
 from SCons.Platform import cygwin
+# pylint: enable=wrong-import-position
 
 
 class CygwinPlatformTestCase(unittest.TestCase):
