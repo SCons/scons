@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright The SCons Foundation
+
+# Regression for issue #2901: with -k, a failing child must propagate failure
+# to all of its waiting parents and prune them from the taskmaster's pending
+# children set, instead of leaving nodes stranded in the pending state.
+
+
+def fail(target, source, env):
+    return 1
+
+
+F = Command('F', [], fail)
+Alias('check', F)
+A = Command('A', F, fail)
+
+# Diamond DAG: B is both a dependent of "check" and of C.
+B = Command('B', Command('AA', Command('AAA', A, fail), fail), fail)
+
+Alias('check', B)
+Alias('check', Command(File('D'), Command('C', B, fail), fail))
