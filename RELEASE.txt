@@ -183,6 +183,12 @@ FIXES
   the pending state. Failure now propagates to all waiting parents and
   prunes the taskmaster's pending children set (issue #2901).
 
+- Fix a bogus "Found dependency cycle(s): Internal Error: no cycle found"
+  error in parallel builds where a target with a shared SideEffect() failed
+  while other targets were waiting on that side effect. Waiting nodes and
+  their parents are now marked failed and pruned from the taskmaster's
+  pending children set (issue #2777).
+
 IMPROVEMENTS
 ------------
 

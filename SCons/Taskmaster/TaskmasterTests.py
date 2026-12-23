@@ -24,9 +24,11 @@
 import SCons.compat
 
 import sys
+import time
 import unittest
 
 import SCons.Taskmaster
+import SCons.Taskmaster.Job
 import SCons.Errors
 
 import TestCommon
@@ -179,6 +181,9 @@ class Node:
         wp.add(node)
         return 1
 
+    def add_to_waiting_s_e(self, node) -> None:
+        self.waiting_s_e.add(node)
+
     def get_state(self):
         return self.state
 
@@ -229,7 +234,11 @@ class Node:
                     return []
 
                 def get_action_side_effects(self):
-                    return []
+                    return [
+                        se
+                        for t in self.targets
+                        for se in (t.side_effects or ())
+                    ]
 
             self.executor = Executor()
             self.executor.targets = self.targets
@@ -721,6 +730,38 @@ class TaskmasterTestCase(unittest.TestCase):
             assert str(e) == "Dependency cycle: n3 -> n1 -> n2 -> n3", str(e)
         else:
             assert 'Did not catch expected UserError'
+
+    def test_pending_children_side_effects(self) -> None:
+        """Failure with nodes waiting on a shared side effect (issue #2777).
+
+        While n1 is executing, n2 waits on their common side effect and is
+        left pending.  When n1 fails, the build stops and n2 (and its
+        parents) must be pruned rather than reported as a dependency cycle.
+        """
+        n1 = Node("n1")
+        n2 = Node("n2")
+        n3 = Node("n3")
+        n4 = Node("n4")
+        side_effect = Node("se")
+
+        def build_error():
+            time.sleep(0.5)
+            raise SystemError("Node failed.")
+
+        n1.build = build_error
+        n1.side_effects = [side_effect]
+        n2.side_effects = [side_effect]
+
+        n3.kids = [n2]
+        n4.kids = [n1, n2, n3]
+
+        tm = SCons.Taskmaster.Taskmaster([n4])
+        jobs = SCons.Taskmaster.Job.Jobs(2, tm)
+        jobs.run()
+
+        for node in (n1, n2, n3, n4):
+            assert node.get_state() == SCons.Node.failed, (node, node.get_state())
+        assert not tm.pending_children, tm.pending_children
 
     def test_next_top_level_candidate(self) -> None:
         """Test the next_top_level_candidate() method
