@@ -129,7 +129,7 @@ from collections import UserList
 from collections.abc import Callable
 
 from TestCmd import *
-from TestCmd import __all__
+from TestCmd import __all__, split_arguments
 
 __all__.extend(
     [
@@ -299,19 +299,14 @@ class TestCommon(TestCmd):
         arguments: str | list[str],
     ):
         """Merges the "options" keyword argument with the arguments."""
-        # TODO: this *doesn't* split unless both are non-empty strings.
-        #    Did we want to always split strings?
         if options:
             if arguments is None:
                 return options
 
-            # If not list, then split into lists
-            # this way we're not losing arguments specified with
-            # Spaces in quotes.
             if isinstance(options, str):
-                options = options.split()
+                options = split_arguments(options)
             if isinstance(arguments, str):
-                arguments = arguments.split()
+                arguments = split_arguments(arguments)
             arguments = options + arguments
 
         return arguments

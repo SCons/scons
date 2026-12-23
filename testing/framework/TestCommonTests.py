@@ -2289,6 +2289,10 @@ TypeError: forced TypeError
         tc.run(options = "opt1 opt2 opt3",
                arguments = "arg1 arg2 arg3",
                stdout = r"%(pass_script)s:  STDOUT:  ['opt1', 'opt2', 'opt3', 'arg1', 'arg2', 'arg3']" + "\\n")
+        expected = ['opt1', 'opt2="two words"', 'arg1', 'arg2="three more words"']
+        tc.run(options = 'opt1 opt2="two words"',
+               arguments = 'arg1 arg2="three more words"',
+               stdout = r"%(pass_script)s:  STDOUT:  " + repr(expected) + "\\n")
         """)
 
         self.run_execution_test(script, "", "")

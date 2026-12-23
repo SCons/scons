@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright The SCons Foundation
+#
+# Simpler variant from issue #2901: non-recursive chain from A to B.
+
+
+def fail(target, source, env):
+    return 1
+
+
+F = Command('F', [], fail)
+Alias('check', F)
+A = Command('A', F, fail)
+B = Command('B', A, fail)
+
+Alias('check', B)
+Alias('check', Command(File('D'), Command('C', B, fail), fail))
