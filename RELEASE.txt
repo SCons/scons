@@ -156,6 +156,12 @@ FIXES
   obscure TypeError. The reserved entry point is now documented in the
   Tool Modules section of the man page. (issue #2361)
 
+- On MSYS2, using the msys-runtime Python (which reports sys.platform as
+  "cygwin"), Configure checks and native mingw compiler steps could fail
+  with "Cannot create temporary file in C:\WINDOWS\" because the execution
+  environment had no usable temp directory. The Cygwin platform now passes
+  MSYS2's original native temp directory (from ORIGINAL_TMP and
+  ORIGINAL_TEMP) to the execution environment. Real Cygwin is unaffected.
 - Directory Nodes used in a command line now contribute their full path to
   the command signature, so changing a directory such as an include path
   from foo-1.2.3/include to foo-1.3.0/include triggers a rebuild even

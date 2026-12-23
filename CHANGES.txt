@@ -188,6 +188,16 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       non-callable 'options' attribute. 'options' is a reserved tool-module
       entry point used to register command-line variables; a non-callable
       value previously produced an obscure TypeError (issue #2361).
+    - On MSYS2, a Cygwin-platform Python (the msys-runtime interpreter,
+      which reports sys.platform as "cygwin") could not run native mingw
+      compiler steps: the execution environment held only PATH, so
+      gcc had no usable temp directory and Configure checks failed with
+      "Cannot create temporary file in C:\WINDOWS\" (the Windows fallback
+      to the Adminstrator TEMP if one isn't in the env).  The Cygwin
+      platform now passes MSYS2's original native temp directory, saved
+      by /etc/profile in ORIGINAL_TMP/ORIGINAL_TEMP, to the execution
+      environment. Real Cygwin is unaffected, as it does not define
+      those variables (issue #4323).
     - Directory Nodes used in a command line now contribute their full path
       to the command signature, so changing a directory such as an include
       path from foo-1.2.3/include to foo-1.3.0/include triggers a rebuild
