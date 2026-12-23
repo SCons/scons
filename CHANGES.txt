@@ -17,6 +17,8 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       are no search path entries (issue #2716).
 
   From boulea7:
+    - Keep spaces and literal quotes together in quoted string arguments
+      passed to the test framework's subprocesses (issue #4586).
     - Ignore semicolon-separated USE and INCLUDE statements in Fortran !
       comments and character literals (issue #4454). Ambiguous column-six !
       continuation markers remain unchanged.
@@ -201,6 +203,16 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       signature change between runs and rebuild up-to-date Java targets.
     - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
       let the framework figure it out.
+    - AppendUnique() and PrependUnique() now split string values into words
+      when the target construction variable is a CLVar, matching Append()
+      and Prepend(). Previously a string such as CCFLAGS='/this /is /a /test'
+      was added as one quoted command-line argument instead of four separate
+      arguments (issue #4262). Add unit tests.
+    - Fix a spurious "Found dependency cycle(s): Internal Error: no cycle
+      found" message with -k/--keep-going when a failing action left waiting
+      parent nodes in the pending state with no way to complete. Failure is
+      now propagated through waiting parents and pruned from the pending
+      children set (issue #2901).
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
@@ -217,6 +229,7 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - User Guide improvements:
       * Removed the out-of-date table of option names for SetOption and
         GetOption and instead point to the maintained tables in Appendix D.
+    - API Docs: Added some clarifying docstrings for rfile, exists and rexists.
     - Add serve-docs and stop-docs aliases to the local doc build: they start
       and stop a small detached HTTP server for the built documentation in
       build/doc. This is needed to view the Sphinx API docs, whose search
