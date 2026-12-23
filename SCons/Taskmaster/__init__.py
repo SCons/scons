@@ -951,8 +951,13 @@ class Taskmaster:
             # added the other children to the list of candidate nodes
             # to keep on building (--keep-going).
             if children_failed:
-                for n in executor.get_action_targets():
-                    n.set_state(NODE_FAILED)
+                # Propagate failure to all waiting parents and prune them
+                # from the pending children set, so nothing is left stranded
+                # in the pending state at cleanup().
+                self.will_not_build(
+                    executor.get_action_targets(),
+                    node_func=lambda n: n.set_state(NODE_FAILED),
+                )
 
                 if S: S.child_failed = S.child_failed + 1
                 if T:

@@ -172,6 +172,11 @@ FIXES
   A string such as CCFLAGS='/this /is /a /test' previously became one quoted
   command-line argument instead of four (issue #4262).
 
+- Fix a bogus "Found dependency cycle(s): Internal Error: no cycle found"
+  error with -k/--keep-going when a failed child left dependent nodes in
+  the pending state. Failure now propagates to all waiting parents and
+  prunes the taskmaster's pending children set (issue #2901).
+
 IMPROVEMENTS
 ------------
 

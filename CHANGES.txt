@@ -202,6 +202,11 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       and Prepend(). Previously a string such as CCFLAGS='/this /is /a /test'
       was added as one quoted command-line argument instead of four separate
       arguments (issue #4262). Add unit tests.
+    - Fix a spurious "Found dependency cycle(s): Internal Error: no cycle
+      found" message with -k/--keep-going when a failing action left waiting
+      parent nodes in the pending state with no way to complete. Failure is
+      now propagated through waiting parents and pruned from the pending
+      children set (issue #2901).
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
