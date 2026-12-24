@@ -19,7 +19,7 @@ def CheckYacc(context):
     return result
 
 env = Environment(tools=['default', 'yacc'])
-env['YACC'] = f'{sys.executable} fake_yacc.py'
+env['YACC'] = f'"{sys.executable}" fake_yacc.py'
 conf = Configure(env, custom_tests={'CheckYacc': CheckYacc})
 if not conf.CheckYacc():
     print('yacc is broken')
