@@ -210,6 +210,12 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       signature change between runs and rebuild up-to-date Java targets.
     - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
       let the framework figure it out.
+    - Calling a method added with AddMethod(), or using a builder, through
+      an environment with overrides no longer re-binds that method or
+      builder on the base environment. Previously the base environment
+      could silently start using the override's construction variable
+      values after an override environment had accessed the method or
+      builder (issue #2429).
     - Configure: custom checks using TryCompile() (and TryBuild() with
       builders that use source builders) now work with source extensions
       translated by a source builder, such as yacc .y files, instead of
