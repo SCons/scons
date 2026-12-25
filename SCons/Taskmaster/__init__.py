@@ -336,9 +336,24 @@ class Task(ABC):
         if T:
             self.trace_message(self.node)
 
+        # Nodes waiting on a side effect of a failed target are recorded
+        # in the side effect's waiting_s_e set, not in the failed target's
+        # waiting_parents set.  Include them so will_not_build() marks
+        # them and their waiting parents failed and prunes them from the
+        # pending children set.
+        side_effect_waiters = []
+        for t in self.targets:
+            if t.side_effects is not None:
+                for s in t.side_effects:
+                    side_effect_waiters.extend(s.waiting_s_e)
+                    s.waiting_s_e = set()
+
         # Invoke will_not_build() to clean-up the pending children
         # list.
-        self.tm.will_not_build(self.targets, lambda n: n.set_state(NODE_FAILED))
+        self.tm.will_not_build(
+            chain(self.targets, side_effect_waiters),
+            node_func=lambda n: n.set_state(NODE_FAILED),
+        )
 
         # Tell the taskmaster to not start any new tasks
         self.tm.stop()
