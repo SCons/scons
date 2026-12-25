@@ -228,6 +228,8 @@ DOCUMENTATION
 
 - Additional clarification for SideEffect() in manpage.
 
+- Document that Ninja's clean tool can remove outputs marked with NoClean().
+
 - Removed the out-of-date table of option names for SetOption and
   GetOption and instead point to the maintained tables in Appendix D.
 
