@@ -207,6 +207,10 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       signature change between runs and rebuild up-to-date Java targets.
     - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
       let the framework figure it out.
+    - Configure: custom checks using TryCompile() (and TryBuild() with
+      builders that use source builders) now work with source extensions
+      translated by a source builder, such as yacc .y files, instead of
+      failing while constructing the temporary test filename. Fixes #3998.
     - AppendUnique() and PrependUnique() now split string values into words
       when the target construction variable is a CLVar, matching Append()
       and Prepend(). Previously a string such as CCFLAGS='/this /is /a /test'
