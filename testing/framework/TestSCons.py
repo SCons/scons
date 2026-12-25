@@ -51,6 +51,7 @@ import zipfile
 from collections import namedtuple
 
 from SCons.Util import get_hash_format, get_current_hash_algorithm_used
+from TestCmd import split_arguments
 from TestCommon import *
 from TestCommon import __all__
 
@@ -528,7 +529,7 @@ class TestSCons(TestCommon):
         This function is most useful in conjunction with the -n option.
         """
         s = ""
-        for arg in arguments.split():
+        for arg in split_arguments(arguments):
             s = f"{s}scons: `{arg}' is up to date.\n"
         kw['arguments'] = arguments
         stdout = self.wrap_stdout(read_str=read_str, build_str=s)
@@ -544,7 +545,7 @@ class TestSCons(TestCommon):
         This function is most useful in conjunction with the -n option.
         """
         s = ""
-        for arg in arguments.split():
+        for arg in split_arguments(arguments):
             s = f"{s}(?!scons: `{re.escape(arg)}' is up to date.)"
         s = f"({s}[^\n]*\n)*"
         kw['arguments'] = arguments
@@ -2073,7 +2074,7 @@ class TimeSCons(TestSCons):
               read_str.
         """
         s = ""
-        for arg in arguments.split():
+        for arg in split_arguments(arguments):
             s = f"{s}scons: `{arg}' is up to date.\n"
         kw['arguments'] = arguments
         stdout = self.wrap_stdout(read_str="REPLACEME", build_str=s)

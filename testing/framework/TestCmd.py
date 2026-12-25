@@ -369,6 +369,24 @@ def is_List(e):
     return isinstance(e, (list, UserList))
 
 
+_ARG_SPLIT_RE = re.compile(
+    r"""
+    (?:
+        \\[\\'"]
+      | "(?:[^"\\]|\\.)*"
+      | (?:(?<!\w)|(?<!\S)-[A-Za-z])'(?:[^'\\]|\\.)*'
+      | \S
+    )+
+    """,
+    re.VERBOSE,
+)
+
+
+def split_arguments(arguments: str) -> list[str]:
+    """Split a framework argument string while retaining literal quotes."""
+    return _ARG_SPLIT_RE.findall(arguments)
+
+
 def to_bytes(s):
     if isinstance(s, bytes):
         return s
@@ -1232,10 +1250,7 @@ class TestCmd:
                 cmd.extend([f"{k}={v}" for k, v in arguments.items()])
                 return cmd
             if isinstance(arguments, str):
-                # Split into a list for passing to SCons. This *will*
-                # break if the string has embedded spaces as part of a substing -
-                # use a # list to pass those to avoid the problem.
-                arguments = arguments.split()
+                arguments = split_arguments(arguments)
             cmd.extend(arguments)
         return cmd
 
@@ -1702,6 +1717,14 @@ class TestCmd:
 
         The specified *program* will have the original directory
         prepended unless it is enclosed in a [list].
+
+        String *arguments* are split on whitespace outside quoted spans,
+        retaining the quotes. An apostrophe after a word character is
+        literal unless it follows a single-letter option such as -I.
+        Inside double quotes a backslash escapes the next character, so
+        leave off a trailing backslash on a path ("C:\\dir") or write
+        it as a double backslash ("C:\\dir\\\\").
+        Pass a list to specify the exact argument vector.
 
         If *arguments* is a dict then will create arguments with KEY+VALUE
         for each entry in the dict.

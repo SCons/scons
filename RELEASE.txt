@@ -60,6 +60,9 @@ FIXES
 - WhereIs() and Detect() now find executables specified with an absolute
   path when the search path is an empty list.
 
+- Keep spaces and literal quotes together in quoted string arguments
+  passed to the test framework's subprocesses (issue #4586).
+
 - Ignore semicolon-separated USE and INCLUDE statements in Fortran !
   comments and character literals (issue #4454). Ambiguous column-six !
   continuation markers remain unchanged.
@@ -153,6 +156,16 @@ FIXES
   obscure TypeError. The reserved entry point is now documented in the
   Tool Modules section of the man page. (issue #2361)
 
+- On MSYS2, using the msys-runtime Python (which reports sys.platform as
+  "cygwin"), Configure checks and native mingw compiler steps could fail
+  with "Cannot create temporary file in C:\WINDOWS\" because the execution
+  environment had no usable temp directory. The Cygwin platform now passes
+  MSYS2's original native temp directory (from ORIGINAL_TMP and
+  ORIGINAL_TEMP) to the execution environment. Real Cygwin is unaffected.
+- Directory Nodes used in a command line now contribute their full path to
+  the command signature, so changing a directory such as an include path
+  from foo-1.2.3/include to foo-1.3.0/include triggers a rebuild even
+  though the basename is unchanged. (issue #4984)
 - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
   let the framework figure it out.
 
@@ -160,6 +173,23 @@ FIXES
   the base environment when accessed through an override environment.
   This could make later use of the base environment silently use the
   override's variable values (issue #2429).
+- The Java tool no longer lets the existence of a variant directory change
+  the default javac source path, which could cause spurious rebuilds of Java
+  classes.
+- Configure: custom checks using TryCompile() (and TryBuild() with builders
+  that use source builders) now work with source extensions translated by
+  a source builder, such as yacc .y files, instead of failing while
+  constructing the temporary test filename. Fixes #3998.
+
+- AppendUnique() and PrependUnique() now split string values into words when
+  the construction variable is a CLVar, matching Append() and Prepend().
+  A string such as CCFLAGS='/this /is /a /test' previously became one quoted
+  command-line argument instead of four (issue #4262).
+
+- Fix a bogus "Found dependency cycle(s): Internal Error: no cycle found"
+  error with -k/--keep-going when a failed child left dependent nodes in
+  the pending state. Failure now propagates to all waiting parents and
+  prunes the taskmaster's pending children set (issue #2901).
 
 IMPROVEMENTS
 ------------
@@ -201,6 +231,8 @@ DOCUMENTATION
   the contributor credit)
 
 - Additional clarification for SideEffect() in manpage.
+
+- Document that Ninja's clean tool can remove outputs marked with NoClean().
 
 - Removed the out-of-date table of option names for SetOption and
   GetOption and instead point to the maintained tables in Appendix D.
@@ -275,6 +307,8 @@ DEVELOPMENT
 - Introduce unit tests for SCons-specific framework modules.
 
 - Bump Python version in GitHub Actions to 3.15, where applicable.
+
+- API Docs: Added some clarifying docstrings for rfile, exists and rexists.
 
 Thanks to the following contributors listed below for their contributions to this release.
 ==========================================================================================

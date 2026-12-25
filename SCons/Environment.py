@@ -1736,6 +1736,11 @@ class Base(SubstitutionEnvironment):
             if key == 'CPPDEFINES':
                 _add_cppdefines(self._dict, val, unique=True, delete_existing=delete_existing)
                 continue
+            # CLVar splits string additions into words, as Append() does.
+            # Convert first so the words, not the whole string, are checked
+            # for duplicates below.
+            if isinstance(self._dict.get(key), CLVar) and is_String(val):
+                val = CLVar(val)
             if is_List(val):
                 val = _delete_duplicates(val, delete_existing)
             if key not in self._dict or self._dict[key] in ('', None):
@@ -1744,12 +1749,17 @@ class Base(SubstitutionEnvironment):
                 self._dict[key].update(val)
             elif is_List(val):
                 dk = self._dict[key]
+                clvar = isinstance(dk, CLVar)
                 if not is_List(dk):
                     dk = [dk]
                 if delete_existing:
                     dk = [x for x in dk if x not in val]
+                    if clvar:
+                        dk = CLVar(dk)
                 else:
                     val = [x for x in val if x not in dk]
+                    if clvar:
+                        val = CLVar(val)
                 self._dict[key] = dk + val
             else:
                 # val is not a list, so presumably a scalar (likely str).
@@ -2252,6 +2262,11 @@ class Base(SubstitutionEnvironment):
             if key == 'CPPDEFINES':
                 _add_cppdefines(self._dict, val, unique=True, prepend=True, delete_existing=delete_existing)
                 continue
+            # CLVar splits string additions into words, as Prepend() does.
+            # Convert first so the words, not the whole string, are checked
+            # for duplicates below.
+            if isinstance(self._dict.get(key), CLVar) and is_String(val):
+                val = CLVar(val)
             if is_List(val):
                 val = _delete_duplicates(val, not delete_existing)
             if key not in self._dict or self._dict[key] in ('', None):
@@ -2260,12 +2275,17 @@ class Base(SubstitutionEnvironment):
                 self._dict[key].update(val)
             elif is_List(val):
                 dk = self._dict[key]
+                clvar = isinstance(dk, CLVar)
                 if not is_List(dk):
                     dk = [dk]
                 if delete_existing:
                     dk = [x for x in dk if x not in val]
+                    if clvar:
+                        dk = CLVar(dk)
                 else:
                     val = [x for x in val if x not in dk]
+                    if clvar:
+                        val = CLVar(val)
                 self._dict[key] = val + dk
             else:
                 # val is not a list, so presumably a scalar (likely str).

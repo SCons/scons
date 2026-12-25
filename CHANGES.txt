@@ -16,7 +16,12 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - Check absolute program names in WhereIs() and Detect() even if there
       are no search path entries (issue #2716).
 
+  From McDingleBob:
+    - Document how NoClean() behaves when cleaning Ninja builds (issue #4873).
+
   From boulea7:
+    - Keep spaces and literal quotes together in quoted string arguments
+      passed to the test framework's subprocesses (issue #4586).
     - Ignore semicolon-separated USE and INCLUDE statements in Fortran !
       comments and character literals (issue #4454). Ambiguous column-six !
       continuation markers remain unchanged.
@@ -186,6 +191,23 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       non-callable 'options' attribute. 'options' is a reserved tool-module
       entry point used to register command-line variables; a non-callable
       value previously produced an obscure TypeError (issue #2361).
+    - On MSYS2, a Cygwin-platform Python (the msys-runtime interpreter,
+      which reports sys.platform as "cygwin") could not run native mingw
+      compiler steps: the execution environment held only PATH, so
+      gcc had no usable temp directory and Configure checks failed with
+      "Cannot create temporary file in C:\WINDOWS\" (the Windows fallback
+      to the Adminstrator TEMP if one isn't in the env).  The Cygwin
+      platform now passes MSYS2's original native temp directory, saved
+      by /etc/profile in ORIGINAL_TMP/ORIGINAL_TEMP, to the execution
+      environment. Real Cygwin is unaffected, as it does not define
+      those variables (issue #4323).
+    - Directory Nodes used in a command line now contribute their full path
+      to the command signature, so changing a directory such as an include
+      path from foo-1.2.3/include to foo-1.3.0/include triggers a rebuild
+      even though the basename is unchanged (issue #4984)
+    - The Java tool no longer derives the default javac source path from
+      whether a variant directory exists. That could make the action
+      signature change between runs and rebuild up-to-date Java targets.
     - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
       let the framework figure it out.
     - Calling a method added with AddMethod(), or using a builder, through
@@ -194,6 +216,20 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       could silently start using the override's construction variable
       values after an override environment had accessed the method or
       builder (issue #2429).
+    - Configure: custom checks using TryCompile() (and TryBuild() with
+      builders that use source builders) now work with source extensions
+      translated by a source builder, such as yacc .y files, instead of
+      failing while constructing the temporary test filename. Fixes #3998.
+    - AppendUnique() and PrependUnique() now split string values into words
+      when the target construction variable is a CLVar, matching Append()
+      and Prepend(). Previously a string such as CCFLAGS='/this /is /a /test'
+      was added as one quoted command-line argument instead of four separate
+      arguments (issue #4262). Add unit tests.
+    - Fix a spurious "Found dependency cycle(s): Internal Error: no cycle
+      found" message with -k/--keep-going when a failing action left waiting
+      parent nodes in the pending state with no way to complete. Failure is
+      now propagated through waiting parents and pruned from the pending
+      children set (issue #2901).
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
@@ -210,6 +246,7 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - User Guide improvements:
       * Removed the out-of-date table of option names for SetOption and
         GetOption and instead point to the maintained tables in Appendix D.
+    - API Docs: Added some clarifying docstrings for rfile, exists and rexists.
     - Add serve-docs and stop-docs aliases to the local doc build: they start
       and stop a small detached HTTP server for the built documentation in
       build/doc. This is needed to view the Sphinx API docs, whose search
