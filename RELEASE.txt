@@ -187,6 +187,10 @@ FIXES
   the pending state. Failure now propagates to all waiting parents and
   prunes the taskmaster's pending children set (issue #2901).
 
+- Fix a RecursionError when several compilation databases are built in
+  parallel: turning a generic Entry node into a File or Dir is now
+  thread-safe (issue #4986).
+
 IMPROVEMENTS
 ------------
 

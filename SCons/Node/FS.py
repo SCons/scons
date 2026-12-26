@@ -40,6 +40,7 @@ import re
 import shutil
 import stat
 import sys
+import threading
 import time
 from collections.abc import Callable
 from itertools import chain
@@ -1019,6 +1020,24 @@ node_bwcomp = {'abspath' : Base.get_abspath,
                'path_elements' : Base.get_path_elements,
                'suffix' : Base.get_suffix}
 
+# Actions run in worker threads, so more than one thread can try to turn the
+# same Entry into a File or Dir. Reentrant, as a morph may touch other Entries.
+_entry_morph_lock = threading.RLock()
+
+def _morph_entry(node: Base, klass: type, clear: bool = True) -> None:
+    """Turn an Entry into *klass*, unless another thread already morphed it.
+
+    The class is changed only after the attributes are set up: a node which
+    is already a File or Dir must never be seen half-initialized.  This is not
+    a method, as the node may stop being an Entry before we get here.
+    """
+    with _entry_morph_lock:
+        if isinstance(node, Entry):
+            klass._morph(node)  # type: ignore[attr-defined]
+            node.__class__ = klass
+            if clear:
+                node.clear()
+
 class Entry(Base):
     """This is the class for generic Node.FS entries--that is, things
     that could be a File or a Dir, but we're just not sure yet.
@@ -1061,12 +1080,9 @@ class Entry(Base):
             :exc:`UserError`: nothing on disk and *must_exist* is true.
         """
         if self.isfile():
-            self.__class__ = File  # type: ignore[assignment]
-            self._morph()
-            self.clear()
+            _morph_entry(self, File)
         elif self.isdir():
-            self.__class__ = Dir  # type: ignore[assignment]
-            self._morph()
+            _morph_entry(self, Dir, clear=False)
         else:
             # There was nothing on-disk at this location, so look in
             # the src directory.
@@ -1083,24 +1099,19 @@ class Entry(Base):
                 and srcdir.entry_exists_on_disk(self.name)
                 and self.srcnode().isdir()
             ):
-                self.__class__ = Dir  # type: ignore[assignment]
-                self._morph()
+                _morph_entry(self, Dir, clear=False)
             elif must_exist:
                 msg = "No such file or directory: '%s'" % self.get_abspath()
                 raise SCons.Errors.UserError(msg)
             else:
-                self.__class__ = File  # type: ignore[assignment]
-                self._morph()
-                self.clear()
+                _morph_entry(self, File)
         return self  # type: ignore[return-value]
 
     def rfile(self) -> FileNode:
         """We're a generic Entry, but the caller is actually looking for
         a File at this point, so morph into one."""
-        self.__class__ = File  # type: ignore[assignment]
-        self._morph()
-        self.clear()
-        return File.rfile(self)
+        _morph_entry(self, File)
+        return self.rfile()
 
     def scanner_key(self) -> str:
         return self.get_suffix()
@@ -1132,10 +1143,10 @@ class Entry(Base):
     def must_be_same(self, klass: type) -> None:
         """Called to make sure a Node is a Dir.  Since we're an
         Entry, we can morph into one."""
-        if self.__class__ is not klass:
-            self.__class__ = klass
-            self._morph()
-            self.clear()
+        if klass is not Entry:
+            _morph_entry(self, klass)
+            # If another thread was first, it may have chosen another class.
+            self.must_be_same(klass)
 
     # The following methods can get called before the Taskmaster has
     # had a chance to call disambiguate() directly to see if this Entry
@@ -1149,6 +1160,9 @@ class Entry(Base):
     # to make various tests pass.
 
     def exists(self) -> bool:
+        if self._func_exists == 4:
+            # Another thread is turning us into a File: wait for that.
+            return self.disambiguate().exists()
         return SCons.Node._exists_map[self._func_exists](self)
 
     def rel_path(self, other: Entry) -> str:
