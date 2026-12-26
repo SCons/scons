@@ -131,6 +131,7 @@ class StateInfo:
         self.startup_failed = False
         self.startup_output = ''
         self.daemon_needs_to_shutdown = False
+        self.server_failed = False
         self.httpd = None
 
 shared_state = StateInfo()
@@ -336,7 +337,15 @@ def server_thread_func() -> None:
                 return
 
     socketserver.TCPServer.allow_reuse_address = True
-    shared_state.httpd = socketserver.TCPServer(("127.0.0.1", port), S)
+    try:
+        shared_state.httpd = socketserver.TCPServer(("127.0.0.1", port), S)
+    except OSError:
+        # Without its request server the daemon is of no use, and
+        # ninja_run_daemon.py waits for that server as long as this process
+        # lives (a port in a range Windows reserved, for one): exit instead.
+        daemon_log("SERVER ERROR: " + traceback.format_exc())
+        shared_state.server_failed = True
+        return
     shared_state.httpd.serve_forever()
 
 
@@ -346,10 +355,13 @@ server_thread.start()
 
 while (timer() - keep_alive_timer < daemon_keep_alive
         and not shared_state.thread_error
+        and not shared_state.server_failed
         and not shared_state.daemon_needs_to_shutdown):
     time.sleep(1)
 
-if shared_state.thread_error:
+if shared_state.server_failed:
+    daemon_log(f"Shutting server on port {port} down because it did not open.")
+elif shared_state.thread_error:
     daemon_log(f"Shutting server on port {port} down because thread error.")
 elif shared_state.daemon_needs_to_shutdown:
     daemon_log("Server shutting down upon request.")
@@ -357,8 +369,11 @@ else:
     daemon_log(
         f"Shutting server on port {port} down because timed out: {daemon_keep_alive}"
     )
-shared_state.httpd.shutdown()
+if shared_state.httpd is not None:
+    shared_state.httpd.shutdown()
 if os.path.exists(ninja_builddir / "scons_daemon_dirty"):
     os.unlink(ninja_builddir / "scons_daemon_dirty")
 if os.path.exists(daemon_dir / "pidfile"):
     os.unlink(daemon_dir / "pidfile")
+if shared_state.server_failed:
+    sys.exit(1)
