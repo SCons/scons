@@ -135,6 +135,10 @@ int main() { printf("Hello, world!\n"); }
    </para>
 
    <para>
+   To use a specific C compiler, see <xref linkend="sect-selecting-c-compiler"/>.
+   </para>
+
+   <para>
 
    For the programming languages &SCons; already knows about,
    it will mostly just figure it out.
