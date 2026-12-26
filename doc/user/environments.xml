@@ -627,13 +627,17 @@ env = Environment()
 
       </para>
 
+    </section>
+
+    <section id="sect-selecting-c-compiler">
+    <title>Choosing a C Compiler</title>
+
       <para>
 
-        When you initialize a &consenv;
-        you can set the values of the
-        environment's &consvars;
-        to control how a program is built.
-        For example:
+        Set &cv-link-CC; in &f-link-Environment; to use a specific C compiler.
+        If <command>gcc</command> is on the build environment's &PATH;, you
+        can use its name. This example adds the <option>-O2</option>
+        optimization flag through &cv-link-CCFLAGS;.
 
       </para>
 
@@ -647,27 +651,27 @@ int main() { }
          </file>
        </scons_example>
 
-      <para>
-
-        The &consenv; in this example
-        is still initialized with the same default
-        &consvar; values,
-        except that the user has explicitly specified use of the
-        GNU C compiler &gcc;,
-        and that the <option>-O2</option>
-        (optimization level two)
-        flag should be used when compiling the object file.
-        In other words, the explicit initialization of
-        &cv-link-CC; and &cv-link-CCFLAGS;
-        overrides the default values in the newly-created
-        &consenv;.
-        So a run from this example would look like:
-
-      </para>
-
       <scons_output example="environments_ex1" suffix="1">
          <scons_output_command>scons -Q</scons_output_command>
       </scons_output>
+
+      <para>
+        To use a specific GCC installation on Linux, replace
+        <filename>/opt/gcc/bin/gcc</filename> with the full path to your
+        compiler. The <literal>gcc</literal> and <literal>gnulink</literal>
+        tools select the GNU compiler and linker settings.
+      </para>
+
+      <sconstruct>
+env = Environment(tools=['gcc', 'gnulink'],
+                  CC='/opt/gcc/bin/gcc', CCFLAGS='-O2')
+env.Program('foo.c')
+      </sconstruct>
+
+      <para>
+        See <xref linkend="sect-fetching-consvars"/> for how to check which C
+        compiler &SCons; selects by default.
+      </para>
 
     </section>
 

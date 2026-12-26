@@ -18,6 +18,7 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
 
   From McDingleBob:
     - Document how NoClean() behaves when cleaning Ninja builds (issue #4873).
+    - Show how to choose a C compiler by name or full path (issue #2753).
 
   From boulea7:
     - Keep spaces and literal quotes together in quoted string arguments
