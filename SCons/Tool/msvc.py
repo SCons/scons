@@ -100,6 +100,13 @@ def pch_emitter(target, source, env) -> tuple:
 
     target = [pch, obj] # pch must be first, and obj second for the PCHCOM to work
 
+    # The object file emitted here can also be claimed by the object builder
+    # when the PCH source file is listed in a Program()/Library() call (issue
+    # #2505).  Mark it as a companion target so the builder conflict check in
+    # Builder._node_errors() does not reject that intended overlap.
+    obj_node = env.arg2nodes([obj])[0]
+    setattr(obj_node.attributes, SCons.Builder.COMPANION_TARGET_ATTR, True)
+
     return target, source
 
 
