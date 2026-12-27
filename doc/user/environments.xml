@@ -656,15 +656,20 @@ int main() { }
       </scons_output>
 
       <para>
-        To use a specific GCC installation on Linux, replace
-        <filename>/opt/gcc/bin/gcc</filename> with the full path to your
-        compiler. The <literal>gcc</literal> and <literal>gnulink</literal>
-        tools select the GNU compiler and linker settings.
+        To use a specific GCC installation on Linux, put the toolchain's
+        executable directory first in the build environment's &PATH; with
+        &f-link-env-PrependENVPath;. Replace <filename>/opt/gcc/bin</filename>
+        with your toolchain's directory. Set the path before loading the
+        <literal>gcc</literal> and <literal>gnulink</literal> tools so the
+        compiler and linker commands use that toolchain.
       </para>
 
       <sconstruct>
-env = Environment(tools=['gcc', 'gnulink'],
-                  CC='/opt/gcc/bin/gcc', CCFLAGS='-O2')
+env = Environment(tools=[])
+env.PrependENVPath('PATH', '/opt/gcc/bin')
+env.Tool('gcc')
+env.Tool('gnulink')
+env.Append(CCFLAGS=['-O2'])
 env.Program('foo.c')
       </sconstruct>
 
