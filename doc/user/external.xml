@@ -394,12 +394,12 @@ conda install -c conda-forge ninja
         </para>
 
         <para>
-            The &ninja; generator does not list files declared with
-            &f-link-SideEffect; as outputs in <filename>build.ninja</filename>.
-            When one action produces a file that other targets need, declare
-            it as an additional target of that action. If several actions share
-            a side-effect file, such as a log, use a regular &SCons; build to
-            prevent those actions from running concurrently.
+            The &ninja; generator cannot represent &f-link-SideEffect;
+            declarations in <filename>build.ninja</filename>. For example,
+            &ninja; can run actions that write to the same side-effect file
+            concurrently, which can cause the build to fail. If your build
+            fails because it relies on &f-link-SideEffect;, use &SCons;
+            without the &ninja; generator.
         </para>
 
         <para>See:</para>
