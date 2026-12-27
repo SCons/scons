@@ -763,6 +763,37 @@ class TaskmasterTestCase(unittest.TestCase):
             assert node.get_state() == SCons.Node.failed, (node, node.get_state())
         assert not tm.pending_children, tm.pending_children
 
+    def test_fail_stop_ignores_finished_side_effect_waiters(self) -> None:
+        """Only pending side-effect waiters are failed in fail_stop().
+
+        waiting_s_e retains nodes that waited on a side effect and then
+        built successfully; they must not be marked failed when a later
+        target sharing that side effect fails (review of issue #2777).
+        """
+        n1 = Node("n1")
+        built = Node("x")
+        pending = Node("y")
+        side_effect = Node("se")
+
+        n1.side_effects = [side_effect]
+        n1.set_state(SCons.Node.executing)
+        built.set_state(SCons.Node.executed)
+        pending.set_state(SCons.Node.pending)
+        side_effect.add_to_waiting_s_e(built)
+        side_effect.add_to_waiting_s_e(pending)
+
+        tm = SCons.Taskmaster.Taskmaster([n1])
+        tm.current_top = n1
+        tm.pending_children.add(pending)
+        t = SCons.Taskmaster.OutOfDateTask(tm, [n1], True, n1)
+        t.fail_stop()
+
+        assert built.get_state() == SCons.Node.executed, built.get_state()
+        assert pending.get_state() == SCons.Node.failed, pending.get_state()
+        assert n1.get_state() == SCons.Node.failed, n1.get_state()
+        assert not tm.pending_children, tm.pending_children
+        assert not side_effect.waiting_s_e, side_effect.waiting_s_e
+
     def test_next_top_level_candidate(self) -> None:
         """Test the next_top_level_candidate() method
         """
