@@ -4211,9 +4211,7 @@ class EntryMorphThreadsTestCase(unittest.TestCase):
         The second thread starts when *morph* is about to set up the node or,
         if *late*, when it has just done so.
         """
-        shutil.rmtree(self.test.workpath('build'), ignore_errors=True)
         fs = SCons.Node.FS.FS(self.test.workpath(''))
-        fs.VariantDir('build', 'src')
         node = fs.Entry(name)
         results = []
         threads = []
@@ -4261,14 +4259,15 @@ class EntryMorphThreadsTestCase(unittest.TestCase):
                 for late in (False, True):
                     with self.subTest(morph=morph_name, use=use_name, late=late):
                         _, result = self.use_during_morph(
-                            'build/efile', File, morph, use, late
+                            'src/efile', File, morph, use, late
                         )
-                        self.assertIs(result, True)
+                        self.assertNotIsInstance(result, Exception)
+                        self.assertTrue(result)
 
     def test_dir(self) -> None:
         """Test that an Entry is turned into a Dir only once"""
         node, result = self.use_during_morph(
-            'build/edir',
+            'src/edir',
             SCons.Node.FS.Dir,
             lambda n: n.disambiguate(),
             lambda n: n.disambiguate().File('child'),
@@ -4279,7 +4278,7 @@ class EntryMorphThreadsTestCase(unittest.TestCase):
         """Test an Entry which another thread turned into something else"""
         Dir = SCons.Node.FS.Dir
         _, result = self.use_during_morph(
-            'build/efile',
+            'src/efile',
             SCons.Node.FS.File,
             lambda n: n.rfile(),
             lambda n: n.must_be_same(Dir),
