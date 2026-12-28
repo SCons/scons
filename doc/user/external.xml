@@ -393,6 +393,15 @@ conda install -c conda-forge ninja
             &f-link-NoClean;. Use <command>scons -c</command> to honor those settings.
         </para>
 
+        <para>
+            If you use &f-link-Ignore; on an explicit source of a
+            &f-link-Command; target, the source is still listed as an input
+            in <filename>build.ninja</filename>. Changing that source can
+            therefore cause &ninja; to rebuild the target. An extra dependency
+            added with &f-link-Depends; and then ignored is omitted from the
+            generated rule.
+        </para>
+
         <para>See:</para>
 
         <simplelist type="vert">

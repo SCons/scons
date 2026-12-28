@@ -19,6 +19,7 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
   From McDingleBob:
     - Document how NoClean() behaves when cleaning Ninja builds (issue #4873).
     - Document C compiler selection and toolchain paths (issue #2753).
+    - Document how Ninja handles ignored Command() inputs (issue #4873).
 
   From boulea7:
     - Keep spaces and literal quotes together in quoted string arguments
