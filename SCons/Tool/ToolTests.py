@@ -23,7 +23,9 @@
 # WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 import os
+import runpy
 import unittest
+from unittest.mock import patch
 
 import SCons.Errors
 import SCons.Tool
@@ -68,6 +70,19 @@ class DummyEnvironment:
 
 
 class ToolTestCase(unittest.TestCase):
+    @unittest.skipUnless(os.name == 'nt', "Windows architecture detection")
+    def test_intelc_missing_processor_architecture(self):
+        with patch.dict(os.environ):
+            os.environ.pop('PROCESSOR_ARCHITECTURE', None)
+            os.environ['PROCESSOR_ARCHITEW6432'] = 'AMD64'
+            self.assertTrue(runpy.run_module('SCons.Tool.intelc')['is_win64'])
+            del os.environ['PROCESSOR_ARCHITEW6432']
+            from SCons.Platform.win32 import get_architecture
+            self.assertEqual(
+                runpy.run_module('SCons.Tool.intelc')['is_win64'],
+                get_architecture().arch in ('x86_64', 'AMD64'),
+            )
+
     def test_Tool(self) -> None:
         """Test the Tool() function"""
 

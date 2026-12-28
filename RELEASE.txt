@@ -57,6 +57,9 @@ CHANGED/ENHANCED EXISTING FUNCTIONALITY
 FIXES
 -----
 
+- Loading the intelc tool in a Windows subprocess with a reduced
+  environment no longer raises a KeyError for PROCESSOR_ARCHITECTURE.
+
 - WhereIs() and Detect() now find executables specified with an absolute
   path when the search path is an empty list.
 
