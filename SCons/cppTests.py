@@ -617,6 +617,8 @@ if_no_space_input = """
 
 
 class cppTestCase(unittest.TestCase):
+    elifdef_expect: tuple[str, ...]
+
     def setUp(self) -> None:
         self.cpp = self.cpp_class(current = ".",
                                   cpppath = ['/usr/include'],
@@ -639,6 +641,64 @@ class cppTestCase(unittest.TestCase):
         expect = self.ifdef_expect
         result = self.cpp.process_contents(ifdef_input)
         assert expect == result, (expect, result)
+
+    def test_elifdef_elifndef(self) -> None:
+        """Test C23/C++23 conditional directives and branch exclusion."""
+        source = """\
+#define ZERO 0
+#if 0
+#include "first-if"
+#elifdef/**/ZERO /* zero-valued macros are still defined */
+#include "first-elifdef"
+#elifndef MISSING
+#include "first-elifndef"
+#else
+#include "first-else"
+#endif
+#if 0
+#include "second-if"
+#elifdef MISSING
+#include "second-elifdef"
+#elifndef /* before */ MISSING /* after */
+#include "second-elifndef"
+#elif 1
+#include "second-elif"
+#else
+#include "second-else"
+#endif
+#if 1
+#include "third-if"
+#elifdef ZERO
+#include "third-elifdef"
+#elifndef MISSING
+#include "third-elifndef"
+#endif
+#if 0
+#if 0
+#elifndef MISSING
+#include "nested-inactive"
+#endif
+#else
+#if 0
+#elifndef ZERO
+#include "nested-defined"
+#elif 1
+#include "nested-elif"
+#elifdef ZERO
+#include "nested-late"
+#endif
+#endif
+#if 0
+#elifdef MISSING
+#include "last-elifdef"
+#elifndef ZERO
+#include "last-elifndef"
+#else
+#include "last-else"
+#endif
+"""
+        result = self.cpp.process_contents(source)
+        self.assertEqual(tuple(item[2] for item in result), self.elifdef_expect)
 
     def test_if_boolean(self) -> None:
         """Test #if with Boolean values"""
@@ -719,6 +779,14 @@ class cppAllTestCase(cppTestCase):
                                   all=1)
 
 class PreProcessorTestCase(cppAllTestCase):
+    elifdef_expect = (
+        "first-elifdef",
+        "second-elifndef",
+        "third-if",
+        "nested-elif",
+        "last-else",
+    )
+
     cpp_class = cpp.PreProcessor
 
     basic_expect = [
@@ -855,6 +923,28 @@ class PreProcessorTestCase(cppAllTestCase):
     ]
 
 class DumbPreProcessorTestCase(cppAllTestCase):
+    elifdef_expect = (
+        "first-if",
+        "first-elifdef",
+        "first-elifndef",
+        "first-else",
+        "second-if",
+        "second-elifdef",
+        "second-elifndef",
+        "second-elif",
+        "second-else",
+        "third-if",
+        "third-elifdef",
+        "third-elifndef",
+        "nested-inactive",
+        "nested-defined",
+        "nested-elif",
+        "nested-late",
+        "last-elifdef",
+        "last-elifndef",
+        "last-else",
+    )
+
     cpp_class = cpp.DumbPreProcessor
 
     basic_expect = [
