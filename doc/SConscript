@@ -134,10 +134,10 @@ ai_man_md = os.path.join(build, 'MD', 'scons-ai.md')
 ai_man_page = env.Command(
     target=ai_man_generated_md,
     source=File('#/doc/man/scons.xml'),
-    action=(
-        '$PYTHON %s -i ${SOURCE.abspath} -o ${TARGET.abspath}'
-        % ai_man_generator.abspath
-    ),
+    action=[[
+        '$PYTHON', ai_man_generator.abspath,
+        '-i', '${SOURCE.abspath}', '-o', '${TARGET.abspath}',
+    ]],
 )
 # It's checked-in source like the other doc/generated/*.gen and *.mod files,
 # so 'scons -c' must not delete it.
