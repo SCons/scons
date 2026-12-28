@@ -57,6 +57,9 @@ CHANGED/ENHANCED EXISTING FUNCTIONALITY
 FIXES
 -----
 
+- Ninja can run SCons callbacks when the interpreter, SCons installation,
+  or Ninja state directory has a path containing spaces.
+
 - WhereIs() and Detect() now find executables specified with an absolute
   path when the search path is an empty list.
 

@@ -229,13 +229,13 @@ class NinjaState:
                 "restat": 1,
             },
             "TEMPLATE": {
-                "command": "$PYTHON_BIN $NINJA_TOOL_DIR/ninja_daemon_build.py $PORT $NINJA_DIR_PATH $out",
+                "command": '"$PYTHON_BIN" "$NINJA_TOOL_DIR/ninja_daemon_build.py" $PORT "$NINJA_DIR_PATH" $out',
                 "description": "Defer to SCons to build $out",
                 "pool": "install_pool",
                 "restat": 1
             },
             "EXIT_SCONS_DAEMON": {
-                "command": "$PYTHON_BIN $NINJA_TOOL_DIR/ninja_daemon_build.py $PORT $NINJA_DIR_PATH --exit",
+                "command": '"$PYTHON_BIN" "$NINJA_TOOL_DIR/ninja_daemon_build.py" $PORT "$NINJA_DIR_PATH" --exit',
                 "description": "Shutting down ninja scons daemon server",
                 "pool": "local_pool",
                 "restat": 1
@@ -264,7 +264,7 @@ class NinjaState:
             },
 
             "SCONS_DAEMON": {
-                "command": "$PYTHON_BIN $NINJA_TOOL_DIR/ninja_run_daemon.py $PORT $NINJA_DIR_PATH $NINJA_SCONS_DAEMON_KEEP_ALIVE $SCONS_INVOCATION",
+                "command": '"$PYTHON_BIN" "$NINJA_TOOL_DIR/ninja_run_daemon.py" $PORT "$NINJA_DIR_PATH" $NINJA_SCONS_DAEMON_KEEP_ALIVE $SCONS_INVOCATION',
                 "description": "Starting scons daemon...",
                 "pool": "local_pool",
                 # restat

@@ -52,10 +52,11 @@ test.file_fixture(
     "ninja_test_sconscripts/sconstruct_force_scons_callback", "SConstruct"
 )
 
-test.run(stdout=None)
+test.run(arguments=['NINJA_DIR=ninja state'], stdout=None)
 pid = None
-test.must_exist(test.workpath('.ninja/scons_daemon_dirty'))
-with open(test.workpath('.ninja/scons_daemon_dirty')) as f:
+dirty_file = test.workpath('ninja state', 'scons_daemon_dirty')
+test.must_exist(dirty_file)
+with open(dirty_file) as f:
     pid = int(f.read())
     if pid not in [proc.pid for proc in psutil.process_iter()]:
         test.fail_test(message="daemon not running!")
@@ -72,5 +73,5 @@ while True:
     else:
         test.fail_test(message=f"daemon still not shutdown after {wait_time} seconds.")
 
-test.must_not_exist(test.workpath('.ninja/scons_daemon_dirty'))
+test.must_not_exist(dirty_file)
 test.pass_test()
