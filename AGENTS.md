@@ -68,6 +68,9 @@ Python/SConstruct/SConscript, LF line endings.
   `Assisted-by:` trailer, e.g. `Assisted-by: <tool> (<model>)`. The human
   submitter is the author and is responsible for the change (see the AI
   section of `CONTRIBUTING.rst`).
+- **PR AI disclosure:** every PR prepared with AI help must say so in its
+  description, naming the AI tool, preferably with the model and version, e.g.
+  `Generated with the help of AI: <tool>, model <model>, version <version>`.
 - **PR checklist** (`.github/PULL_REQUEST_TEMPLATE.md`): tests added/updated,
   `CHANGES.txt` + `RELEASE.txt` updated, docs updated.
 - **Don't edit:** `__version__` in `SCons/__init__.py` (release process
