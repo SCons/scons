@@ -90,6 +90,10 @@ FIXES
 - IsInVirtualenv() no longer raises ValueError when PATH entries and the
   virtualenv are on different Windows drives (issue #3614).
 
+- A parallel build no longer reports a bogus "Internal Error: no cycle found"
+  when a target depends on a SideEffect() file and the action producing that
+  file fails (issue #5003).
+
 - Fix documentation processing to work with lxml 6.1.3 and newer, which no
   longer resolves external parameter entities by default. This affects both
   the SCons documentation build and the docbook tool, which failed on any

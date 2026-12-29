@@ -337,8 +337,12 @@ class Task(ABC):
             self.trace_message(self.node)
 
         # Invoke will_not_build() to clean-up the pending children
-        # list.
-        self.tm.will_not_build(self.targets, lambda n: n.set_state(NODE_FAILED))
+        # list. Nodes that depend on a side effect of a failed target are
+        # waiting parents of the side effect, not of the target.
+        side_effects = [s for t in self.targets for s in t.side_effects]
+        self.tm.will_not_build(
+            self.targets + side_effects, lambda n: n.set_state(NODE_FAILED)
+        )
 
         # Tell the taskmaster to not start any new tasks
         self.tm.stop()
@@ -953,9 +957,10 @@ class Taskmaster:
             if children_failed:
                 # Propagate failure to all waiting parents and prune them
                 # from the pending children set, so nothing is left stranded
-                # in the pending state at cleanup().
+                # in the pending state at cleanup(). A node without a
+                # builder, such as a side effect, has no action targets.
                 self.will_not_build(
-                    executor.get_action_targets(),
+                    executor.get_action_targets() or [node],
                     node_func=lambda n: n.set_state(NODE_FAILED),
                 )
 
