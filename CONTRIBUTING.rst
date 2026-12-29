@@ -605,8 +605,11 @@ there are two fundamental principles you need to follow:
 1. you take full responsibility for the contribution,
    including quality, license compatibility, coding styles, etc.
    You, as the human, are considered the full author.
-2. you must disclose the use of AI tools when a significant portion
-   of the contribution is AI-written without human changes.
+2. you must disclose the use of AI tools: every pull request prepared
+   with AI help must say so in its description, naming the AI tool,
+   preferably with the model and the model version, for example::
+
+       Generated with the help of AI: <tool>, model <model>, version <version>
 
 A good way to acknowledge these two rules is to include boilerplate
 in the commit message, along these lines::

@@ -50,6 +50,9 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - Bump Python version in GitHub Actions to 3.15, where applicable.
 
   From William Deegan:
+    - Require pull requests prepared with AI help to disclose it and name the
+      tool, preferably with the model and version. Updated CONTRIBUTING.rst,
+      AGENTS.md and the pull request template.
     - Add scons-ai.md, a condensed version of the manpage intended for
       consumption by AI tools, built into build/doc/MD. It retains every
       documented entry - options, tools, builders, functions, construction
