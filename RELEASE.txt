@@ -308,6 +308,9 @@ DEVELOPMENT
 
 - API Docs: Added some clarifying docstrings for rfile, exists and rexists.
 
+- Pull requests prepared with AI help must now disclose it and name the tool,
+  preferably with the model and version.
+
 Thanks to the following contributors listed below for their contributions to this release.
 ==========================================================================================
 .. code-block:: text
