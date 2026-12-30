@@ -281,6 +281,13 @@ def Builder(**kw):
 
     return result
 
+# Node attribute set by emitters on companion targets they add alongside the
+# user-specified target.  A different builder legitimately claiming such a
+# target is allowed by _node_errors() (e.g. the .obj emitted by the MSVC PCH
+# builder when the PCH source is also listed in a Program(), issue #2505).
+COMPANION_TARGET_ATTR = 'emitter_companion_target'
+
+
 def _node_errors(builder, env, tlist, slist):
     """Validate that the lists of target and source nodes are
     legal for this builder and environment.  Raise errors or
@@ -313,6 +320,17 @@ def _node_errors(builder, env, tlist, slist):
                         msg = "Two environments with different actions were specified for the same target: %s\n(action 1: %s)\n(action 2: %s)" % (t,t_contents.decode('utf-8'),contents.decode('utf-8'))
                     except UnicodeDecodeError:
                         msg = "Two environments with different actions were specified for the same target: %s"%t
+                    raise UserError(msg)
+            elif (t.builder is not builder and not builder.multi
+                  and not getattr(getattr(t, 'attributes', None), COMPANION_TARGET_ATTR, 0)):
+                # The same environment is being used, but a different builder
+                # is claiming a target that already has a builder.  If the
+                # actions differ, the later call would silently replace the
+                # earlier builder, so report the conflict.
+                t_contents = t.builder.action.get_contents(tlist, slist, t.env)
+                contents = builder.action.get_contents(tlist, slist, env)
+                if t_contents != contents:
+                    msg = "Two different builders (%s and %s) were specified for the same target: %s" % (t.builder.get_name(env), builder.get_name(env), t)
                     raise UserError(msg)
             if builder.multi:
                 if t.builder != builder:

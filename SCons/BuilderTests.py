@@ -345,6 +345,32 @@ class BuilderTestCase(unittest.TestCase):
         p = target.sources[0].get_internal_path()
         assert p == os.path.join('src_dir', 'n22'), p
 
+    def test_conflicting_builders_and_companion_target(self) -> None:
+        """Different builders in one env cannot claim the same target,
+        except for emitter-added companion targets (issues #2920, #2505).
+        """
+        env = SCons.Environment.Environment(tools=[])
+        b1 = SCons.Builder.Builder(action='echo one > $TARGET')
+        b2 = SCons.Builder.Builder(action='echo two > $TARGET')
+        b1(env, target='out.txt', source='in.txt')
+        with self.assertRaises(SCons.Errors.UserError):
+            b2(env, target='out.txt', source='in.txt')
+
+        def emit(target, source, env):
+            companion = env.File('shared.obj')
+            setattr(
+                companion.attributes,
+                SCons.Builder.COMPANION_TARGET_ATTR,
+                True,
+            )
+            return [target[0], companion], source
+
+        env = SCons.Environment.Environment(tools=[])
+        pch = SCons.Builder.Builder(action='echo pch', emitter=emit)
+        obj = SCons.Builder.Builder(action='echo obj', suffix='.obj')
+        pch(env, target='shared.pch', source='shared.cpp')
+        obj(env, target='shared', source='shared.cpp')
+
     def test_mistaken_variables(self) -> None:
         """Test keyword arguments that are often mistakes
         """

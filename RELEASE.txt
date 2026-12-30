@@ -166,6 +166,7 @@ FIXES
   the command signature, so changing a directory such as an include path
   from foo-1.2.3/include to foo-1.3.0/include triggers a rebuild even
   though the basename is unchanged. (issue #4984)
+
 - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
   let the framework figure it out.
 
@@ -187,6 +188,11 @@ FIXES
   the pending state. Failure now propagates to all waiting parents and
   prunes the taskmaster's pending children set (issue #2901).
 
+- Report an error when two different builders claim the same target in the
+  same environment, instead of silently letting the later builder replace
+  the earlier one. This made a static and shared library with the same base
+  name silently produce only one library on Windows (issue #2920).
+  
 - Fix a bogus "Found dependency cycle(s): Internal Error: no cycle found"
   error in parallel builds where a target with a shared SideEffect() failed
   while other targets were waiting to produce that same side effect.

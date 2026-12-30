@@ -200,6 +200,11 @@ in addition to the shared library (<filename>.dll</filename>),
 adding a <filename>.lib</filename> library with the same basename
 if there is not already a <filename>.lib</filename> file explicitly
 listed in the targets.
+Since static libraries also get the <filename>.lib</filename>,
+this implies that building both a shared and static library
+with the same basename does not work.
+&SCons; will report a target conflict if the names are the same
+to avoid unintended effects.
 </para>
 
 <para>
@@ -211,6 +216,8 @@ in addition to the shared library (<filename>.dll</filename>),
 adding a <filename>.dll.a</filename> library with the same basename
 if there is not already a <filename>.dll.a</filename> file explicitly
 listed in the targets.
+Since the suffix allows distinguishing from the regular static library,
+Cygwin doesn't encounter the same problem.
 </para>
 
 

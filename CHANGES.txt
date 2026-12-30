@@ -228,6 +228,10 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       parent nodes in the pending state with no way to complete. Failure is
       now propagated through waiting parents and pruned from the pending
       children set (issue #2901).
+    - Report an error when two different builders claim the same target in
+      the same environment. Previously the later builder silently replaced
+      the earlier one, so on Windows a StaticLibrary() and SharedLibrary()
+      with the same base name produced only one library (issue #2920).
     - Fix a spurious "Found dependency cycle(s): Internal Error: no cycle
       found" message in a parallel build when a target with a shared
       SideEffect() fails while other targets were waiting to produce that

@@ -3164,6 +3164,15 @@ def generate(env):
 
     def test_Command(self) -> None:
         """Test the Command() method."""
+        # TODO: like a many of our unittests, this runs a bunch of checks in
+        # one test function, and here they aren't really isolated. Each bit
+        # gets a fresh env, but the Command calls enter things into the build
+        # graph that are of course saved, and the old envs get references
+        # wired in, too, so a lot of stuff sticks around - this one tripped
+        # over a new duplicated-target check until all the target/source sets
+        # were made to have unique names. That's poor test coding: each test
+        # is supposed to be isolated. Fix someday - maybe let AI have a go.
+
         env = Environment()
         t = env.Command(target='foo.out', source=['foo1.in', 'foo2.in'],
                         action='buildfoo $target $source')[0]
@@ -3186,13 +3195,13 @@ def generate(env):
 
         # avoid spurious output from action
         act = env.Action(testFunc, cmdstr=None)
-        t = env.Command(target='foo.out', source=['foo1.in','foo2.in'],
+        t = env.Command(target='qux.out', source=['qux1.in','qux2.in'],
                         action=act)[0]
         assert t.builder is not None
         assert t.builder.action.__class__.__name__ == 'FunctionAction'
         t.build()
-        assert 'foo1.in' in [x.get_internal_path() for x in t.sources]
-        assert 'foo2.in' in [x.get_internal_path() for x in t.sources]
+        assert 'qux1.in' in [x.get_internal_path() for x in t.sources]
+        assert 'qux2.in' in [x.get_internal_path() for x in t.sources]
 
         x = []
         def test2(baz, x=x) -> None:

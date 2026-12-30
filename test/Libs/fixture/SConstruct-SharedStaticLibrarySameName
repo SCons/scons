@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright The SCons Foundation
+
+env = Environment()
+
+if ARGUMENTS.get('ORDER') == 'shared-first':
+    env.SharedLibrary('foo', 'foo.c')
+    env.StaticLibrary('foo', 'foo.c')
+else:
+    env.StaticLibrary('foo', 'foo.c')
+    env.SharedLibrary('foo', 'foo.c')
