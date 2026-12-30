@@ -198,6 +198,11 @@ FIXES
   Waiting nodes and their parents are now marked failed and pruned from the
   taskmaster's pending children set (issue #2777).
 
+- ninja tool: the SCons daemon answers a build request only after SCons has
+  built the requested node. Before, a repeated request, a request after a
+  failed build, or a node that failed once could get an early or stale
+  answer, and ninja left stale outputs behind.
+
 IMPROVEMENTS
 ------------
 
