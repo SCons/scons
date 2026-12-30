@@ -80,6 +80,9 @@ FIXES
 
 - Fix ninja to honor AlwaysBuild on a target
 
+- Treat ignored explicit shell-command sources as order-only dependencies in
+  Ninja builds (issue #4873).
+
 - ParseDepends() keeps Windows drive-letter paths in make-style depfiles
   instead of splitting at the first colon.
 
@@ -231,8 +234,6 @@ DOCUMENTATION
 - Document that Ninja's clean tool can remove outputs marked with NoClean().
 
 - Document C compiler selection and toolchain paths in the User Guide.
-
-- Clarify when ignoring a dependency affects a generated Ninja build rule.
 
 - Removed the out-of-date table of option names for SetOption and
   GetOption and instead point to the maintained tables in Appendix D.

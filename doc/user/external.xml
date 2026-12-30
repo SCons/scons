@@ -394,12 +394,12 @@ conda install -c conda-forge ninja
         </para>
 
         <para>
-            If you use &f-link-Ignore; on an explicit source of a
-            &f-link-Command; target, the source is still listed as an input
-            in <filename>build.ninja</filename>. Changing that source can
-            therefore cause &ninja; to rebuild the target. An extra dependency
-            added with &f-link-Depends; and then ignored is omitted from the
-            generated rule.
+            For an ordinary shell command declared with &f-link-Command;,
+            &ninja; treats a source marked with &f-link-Ignore; as an
+            order-only dependency. The source is still available to the
+            command, but a change to that source alone does not trigger a
+            rebuild of the target. An extra dependency added with
+            &f-link-Depends; and then ignored is omitted from the generated rule.
         </para>
 
         <para>See:</para>
