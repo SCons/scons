@@ -293,7 +293,7 @@ class SConfBuildTask(SCons.Taskmaster.AlwaysTask):
                 missing_target = (
                     cache_mode != CACHE
                     and not bi.result
-                    and id(t) in getattr(self, 'missing_targets_at_start', ())
+                    and t in getattr(self, 'missing_targets_at_start', ())
                 )
                 if missing_target:
                     cachable = False
@@ -408,7 +408,7 @@ class SConfBuildTask(SCons.Taskmaster.AlwaysTask):
         # configure directory that was deleted from target files that are
         # merely being rebuilt.
         self.missing_targets_at_start = {
-            id(t)
+            t
             for t in self.targets
             if isinstance(t, SCons.Node.FS.File) and not t.exists()
         }
