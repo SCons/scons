@@ -38,20 +38,40 @@ def foo(self):
     return 'foo-' + self['FOO']
 
 AddMethod(Environment, foo)
-env = Environment(FOO = '111')
-print(env.foo())
+env1 = Environment(FOO='111')
+print(env1.foo())
 
-env = Environment(FOO = '222')
-print(env.foo())
+env2 = Environment(FOO='222')
+print(env2.foo())
 
-env.AddMethod(foo, 'bar')
-env['FOO'] = '333'
+env2.AddMethod(foo, 'bar')
+env2['FOO'] = '333'
 
-e = env.Clone()
-e['FOO'] = '444'
+env3 = env2.Clone()
+env3['FOO'] = '444'
 
-print(env.bar())
-print(e.bar())
+print(env2.bar())
+print(env3.bar())
+
+# Regression test for issue #2429: accessing a method added with AddMethod()
+# through an override environment must not rebind it on the base environment.
+def show(self):
+    return 'show-' + self['FOO']
+
+def action(target, source, env):
+    print(env.show())
+
+def silent(target, source, env):
+    return None
+
+env4 = Environment(FOO='base')
+env4.AddMethod(show)
+env4.Command('a-override', Value(''), Action(action, strfunction=silent), FOO='override')
+env4.Command('z-base', Value(''), Action(action, strfunction=silent))
+
+env5 = env4.Override({'FOO': 'direct'})
+print(env5.show())
+print(env4.show())
 """)
 
 expect = """\
@@ -59,8 +79,12 @@ foo-111
 foo-222
 foo-333
 foo-444
+show-direct
+show-base
+show-override
+show-base
 """
 
-test.run(arguments = '-Q -q', stdout = expect)
+test.run(arguments='-Q', stdout=expect)
 
 test.pass_test()

@@ -275,38 +275,49 @@ def AddPathIfNotExists(
 class MethodWrapper:
     """A generic Wrapper class that associates a method with an object.
 
-    As part of creating this MethodWrapper object an attribute with the
-    specified name (by default, the name of the supplied method) is added
-    to the underlying object.  When that new "method" is called, our
+    By default, creating this MethodWrapper object also adds an attribute
+    with the specified *name* (defaults to the name of the supplied method)
+    to the underlying object.  When that new *method* is called, the
     :meth:`__call__` method adds the object as the first argument, simulating
-    the Python behavior of supplying "self" on method calls.
+    the Python behavior of supplying ``self`` on method calls.  Pass
+    ``register=False`` to create a wrapper that is not installed on the
+    underlying object.
 
     We hang on to the name by which the method was added to the underlying
-    base class so that we can provide a method to "clone" ourselves onto
-    a new underlying object being copied (without which we wouldn't need
-    to save that info).
+    base class so that we can provide a method to :meth:`clone` ourselves onto
+    a new underlying object being copied (else we wouldn't need to save that info).
     """
 
     def __init__(
-        self, obj: Any, method: Callable[..., Any | None], name: str | None = None
+        self,
+        obj: Any,
+        method: Callable[..., Any | None],
+        name: str | None = None,
+        *,
+        register: bool = True,
     ) -> None:
         if name is None:
             name = method.__name__
         self.object = obj
         self.method = method
         self.name: str = name
-        setattr(self.object, name, self)
+        if register:
+            setattr(self.object, name, self)
 
     def __call__(self, *args, **kwargs):
         nargs = (self.object,) + args
         return self.method(*nargs, **kwargs)
 
-    def clone(self, new_object):
+    def clone(self, new_object, *, register: bool = True) -> MethodWrapper:
         """
         Returns an object that re-binds the underlying "method" to
         the specified new object.
+
+        Normally the clone is also installed as an attribute of *new_object*.
+        Pass ``register=False`` to return the wrapper without that side effect,
+        which is useful when the new object is an override environment.
         """
-        return self.__class__(new_object, self.method, self.name)
+        return self.__class__(new_object, self.method, self.name, register=register)
 
 
 # The original idea for AddMethod() came from the
