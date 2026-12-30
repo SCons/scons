@@ -18,6 +18,7 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
 
   From McDingleBob:
     - Document how NoClean() behaves when cleaning Ninja builds (issue #4873).
+    - Document C compiler selection and toolchain paths (issue #2753).
 
   From boulea7:
     - Keep spaces and literal quotes together in quoted string arguments
@@ -49,6 +50,9 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - Bump Python version in GitHub Actions to 3.15, where applicable.
 
   From William Deegan:
+    - Require pull requests prepared with AI help to disclose it and name the
+      tool, preferably with the model and version. Updated CONTRIBUTING.rst,
+      AGENTS.md and the pull request template.
     - Add scons-ai.md, a condensed version of the manpage intended for
       consumption by AI tools, built into build/doc/MD. It retains every
       documented entry - options, tools, builders, functions, construction
@@ -224,6 +228,11 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       parent nodes in the pending state with no way to complete. Failure is
       now propagated through waiting parents and pruned from the pending
       children set (issue #2901).
+    - Fix a spurious "Found dependency cycle(s): Internal Error: no cycle
+      found" message in a parallel build when a target with a shared
+      SideEffect() fails while other targets were waiting to produce that
+      same side effect. Those waiting nodes and their parents are now
+      pruned from the taskmaster's pending children set (issue #2777).
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
@@ -247,6 +256,8 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       index and cross-page links only work when served over HTTP. You have
       to ask for these explicitly. Serves on 8000; add PORT=8888 on cmdline
       to select a non-default port.
+    - Add more notes on test development (intended for wiki at
+      DevGuide-TestingMethodology).
 
   From TheOhZelly:
     - Fix a RecursionError when two threads use the same file node for the

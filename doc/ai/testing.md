@@ -26,8 +26,40 @@ modifying a test.
 - Tests needing an external tool (compiler, etc.) must check for it
   (`test.where_is()`) and call `test.skip_test()` if absent - never assume it
   is installed. Many e2e tests skip on a given platform; that is normal.
+- **Unit test lifecycle:** unit tests follow the normal `unittest.TestCase`
+  lifecycle (`setUp`/`tearDown`; `setUpClass`/`tearDownClass` only when
+  truly needed). Prefer `addCleanup()` / `addClassCleanup()` for teardown
+  that must run even if setup fails partway; if using `tearDown()`, make it
+  robust to partial setup.
 - Use `SCons.Debug.Trace()` for print debugging (won't interfere with test
   output capture).
+
+### Cleanup checklist (unit tests, especially `SCons/*Tests.py`)
+
+SCons keeps long-lived, process-wide state. A fresh `Environment()` does not
+reset the world (default `Node.FS`/node caches, registries like
+`SCons.Environment.CleanTargets`, cached defaults, module flags). Follow this
+when writing or changing unit tests:
+
+- **Restore every global mutation.** If you change module/global attributes
+  (e.g. `SCons.Action.execute_actions`, `SCons.Environment.Environment`,
+  `SCons.Defaults.ConstructionEnvironment`, patched callables), save the old
+  value and restore it in a `finally` block (match existing patterns such as
+  `test_SConsignFile` and the `ConstructionEnvironment` save/restore tests).
+- **Reset test scratch globals.** Module-level helpers like `called_it`,
+  `built_it`, `scanned_it` (used by dummy builders/scanners in some tests) must
+  be reset at the start of each test that uses them.
+- **Don’t assume “new object = isolated.”** Nodes/environments/builders may
+  remain referenced by caches or registries; rebinding locals does not guarantee
+  cleanup. Avoid reusing the same target/source names across unrelated phases in
+  one long test if global duplicate/retention rules can interfere—prefer one
+  behavior per test with a fresh setup.
+- **Be surgical with global dicts.** When asserting on globals like
+  `CleanTargets`, assert only entries your test created; don’t assume the dict
+  is empty.
+- **Prefer fakes to avoid graph retention when enough.** Injecting a stub
+  `env.fs` (as in some `EnvironmentTests.py` cases) can avoid default-FS/node
+  cache growth; use real FS/node behavior only when required.
 
 ## Fixtures
 
