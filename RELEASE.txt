@@ -192,6 +192,12 @@ FIXES
   same environment, instead of silently letting the later builder replace
   the earlier one. This made a static and shared library with the same base
   name silently produce only one library on Windows (issue #2920).
+  
+- Fix a bogus "Found dependency cycle(s): Internal Error: no cycle found"
+  error in parallel builds where a target with a shared SideEffect() failed
+  while other targets were waiting to produce that same side effect.
+  Waiting nodes and their parents are now marked failed and pruned from the
+  taskmaster's pending children set (issue #2777).
 
 IMPROVEMENTS
 ------------
@@ -235,6 +241,8 @@ DOCUMENTATION
 - Additional clarification for SideEffect() in manpage.
 
 - Document that Ninja's clean tool can remove outputs marked with NoClean().
+
+- Document C compiler selection and toolchain paths in the User Guide.
 
 - Removed the out-of-date table of option names for SetOption and
   GetOption and instead point to the maintained tables in Appendix D.
@@ -311,6 +319,9 @@ DEVELOPMENT
 - Bump Python version in GitHub Actions to 3.15, where applicable.
 
 - API Docs: Added some clarifying docstrings for rfile, exists and rexists.
+
+- Pull requests prepared with AI help must now disclose it and name the tool,
+  preferably with the model and version.
 
 Thanks to the following contributors listed below for their contributions to this release.
 ==========================================================================================
