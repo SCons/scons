@@ -27,11 +27,13 @@ import SCons.compat
 import os
 import os.path
 import sys
+import threading
 import time
 import unittest
 import shutil
 import stat
 from typing import TYPE_CHECKING
+from unittest import mock
 
 from TestCmd import TestCmd, IS_WINDOWS, IS_ROOT
 
@@ -4193,6 +4195,122 @@ class disambiguateTestCase(unittest.TestCase):
         build_nonexistant = fs.Entry(test.workpath('build/nonexistant'))
         f = build_nonexistant.disambiguate()
         assert f.__class__ is fff.__class__, f.__class__
+
+
+class EntryMorphThreadsTestCase(unittest.TestCase):
+    """Test using an Entry while another thread is morphing it (issue #4986)."""
+
+    def setUp(self) -> None:
+        self.test = TestCmd(workdir='')
+        self.test.subdir('src', ['src', 'edir'])
+        self.test.write(['src', 'efile'], "efile\n")
+
+    def use_during_morph(self, name, klass, morph, use, late=False):
+        """Return the node, and what *use* gave in a second thread.
+
+        The second thread starts when *morph* is about to set up the node or,
+        if *late*, when it has just done so.
+        """
+        fs = SCons.Node.FS.FS(self.test.workpath(''))
+        node = fs.Entry(name)
+        results = []
+        threads = []
+        real_morph = klass._morph
+
+        def run_use() -> None:
+            try:
+                results.append(use(node))
+            except (AttributeError, RecursionError, TypeError) as e:
+                results.append(e)
+
+        def slow_morph(self) -> None:
+            if late:
+                real_morph(self)
+            if self is node and not threads:
+                threads.append(threading.Thread(target=run_use, daemon=True))
+                threads[0].start()
+                # Long enough to finish, unless it waits for this morph.
+                threads[0].join(0.2)
+            if not late:
+                real_morph(self)
+
+        with mock.patch.object(klass, '_morph', slow_morph):
+            morph(node)
+            threads[0].join(10)
+        self.assertFalse(threads[0].is_alive(), "second thread is stuck")
+        self.assertIs(node.__class__, klass)
+        return node, results[0]
+
+    def test_file(self) -> None:
+        """Test an Entry which turns into a File"""
+        File = SCons.Node.FS.File
+        morphs = {
+            'disambiguate': lambda n: n.disambiguate(),
+            'must_be_same': lambda n: n.must_be_same(File),
+            'rfile': lambda n: n.rfile(),
+        }
+        uses = {
+            'exists': lambda n: n.exists(),
+            'rfile': lambda n: n.rfile().exists(),
+            'must_be_same': lambda n: n.must_be_same(File) or n.exists(),
+        }
+        for morph_name, morph in morphs.items():
+            for use_name, use in uses.items():
+                for late in (False, True):
+                    with self.subTest(morph=morph_name, use=use_name, late=late):
+                        _, result = self.use_during_morph(
+                            'src/efile', File, morph, use, late
+                        )
+                        self.assertNotIsInstance(result, Exception)
+                        self.assertTrue(result)
+
+    def test_dir(self) -> None:
+        """Test that an Entry is turned into a Dir only once"""
+        node, result = self.use_during_morph(
+            'src/edir',
+            SCons.Node.FS.Dir,
+            lambda n: n.disambiguate(),
+            lambda n: n.disambiguate().File('child'),
+        )
+        self.assertIs(node.File('child'), result)
+
+    def test_exists_index_changes(self) -> None:
+        """Test Entry.exists() if a morph starts while it is running"""
+        Entry, File = SCons.Node.FS.Entry, SCons.Node.FS.File
+        fs = SCons.Node.FS.FS(self.test.workpath(''))
+        fs.VariantDir('build', 'src')
+        node = fs.Entry('build/efile')
+        node.srcnode().must_be_same(File)
+        slot = next(
+            c.__dict__['_func_exists']
+            for c in Entry.__mro__
+            if '_func_exists' in c.__dict__
+        )
+        fired = []
+
+        def read_index(entry):
+            value = slot.__get__(entry)
+            if entry is node and not fired:
+                fired.append(True)
+                File._morph(entry)  # index is now File's, class is not
+            return value
+
+        with mock.patch.object(
+            Entry, '_func_exists', property(read_index, slot.__set__), create=True
+        ):
+            self.assertTrue(node.exists())
+        self.assertTrue(fired)
+
+    def test_conflict(self) -> None:
+        """Test an Entry which another thread turned into something else"""
+        Dir = SCons.Node.FS.Dir
+        _, result = self.use_during_morph(
+            'src/efile',
+            SCons.Node.FS.File,
+            lambda n: n.rfile(),
+            lambda n: n.must_be_same(Dir),
+        )
+        self.assertIsInstance(result, TypeError)
 
 
 class postprocessTestCase(unittest.TestCase):

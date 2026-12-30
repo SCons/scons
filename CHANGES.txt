@@ -259,6 +259,12 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - Add more notes on test development (intended for wiki at
       DevGuide-TestingMethodology).
 
+  From TheOhZelly:
+    - Fix a RecursionError when two threads use the same file node for the
+      first time, seen when building several compilation databases with -j.
+      Turning a generic Entry node into a File or Dir is now thread-safe
+      (issue #4986).
+
   From Zhaoqi Xu:
     - ParseDepends() now treats Windows drive-letter colons as part of the
       path, so a make-style depfile like ``C:\\build\\foo.o: C:\\src\\foo.c``
