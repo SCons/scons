@@ -779,6 +779,37 @@ class cppAllTestCase(cppTestCase):
                                   all=1)
 
 class PreProcessorTestCase(cppAllTestCase):
+    def test_elifdef_multiline_block_comments(self) -> None:
+        """Block comments are whitespace, even across physical lines."""
+        cases = (
+            ("elifdef", " /*\n comment */ FLAG", "active.h"),
+            ("elifndef", " /*\n comment */ MISSING", "active.h"),
+            ("elifdef", "/*\n#include \"ignored.h\"\n*/FLAG", "active.h"),
+            ("elifndef", "/* before */ /*\n second */ FLAG", "fallback.h"),
+            ("elifdef", "/*\n comment */ MISSING", "fallback.h"),
+            ("elifdef", " FLAG /*\n#include \"ignored.h\"\n*/", "active.h"),
+            ("elifndef", " MISSING /*\n#include \"ignored.h\"\n*/", "active.h"),
+            ("elifdef", "/*\r\n comment */FLAG", "active.h"),
+            ("elifdef", " \\\n/*\n comment */ FLAG", "active.h"),
+            ("elifndef", " MISSING // comment /*", "active.h"),
+            ("elifdef", "/* first */ /*\n second */ FLAG", "active.h"),
+            ("elifndef", "/* first\n */MISSING/* second\n */", "active.h"),
+            ("elifdef", "/*\n#else\n#endif\n*/ FLAG", "active.h"),
+            ("elifndef", " FLAG /*\n#else\n*/", "fallback.h"),
+            ("elifdef", " /***\n ** ***/ FLAG", "active.h"),
+            ("elifdef", "/**/FLAG // /* not a block comment", "active.h"),
+        )
+        for directive, argument, expected in cases:
+            with self.subTest(directive=directive, argument=argument):
+                source = (f"#define FLAG 1\n#if 0\n#{directive}{argument}\n"
+                          '#include "active.h"\n#else\n'
+                          '#include "fallback.h"\n#endif\n')
+                result = cpp.PreProcessor(all=1).process_contents(source)
+                self.assertEqual(result, [('include', '"', expected)])
+                result = cpp.DumbPreProcessor(all=1).process_contents(source)
+                self.assertEqual(result, [('include', '"', 'active.h'),
+                                          ('include', '"', 'fallback.h')])
+
     elifdef_expect = (
         "first-elifdef",
         "second-elifndef",

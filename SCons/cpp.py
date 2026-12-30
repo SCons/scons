@@ -98,6 +98,18 @@ e = r'^\s*#\s*(' + '|'.join(l) + ')(.*)$'
 # And last but not least, compile the expression.
 CPP_Expression = re.compile(e, re.M)
 
+
+# Block comments in #elifdef/#elifndef arguments can span physical lines.
+# Replace them before line-based directive matching, without changing the
+# existing scanner treatment of other directives. Stop at a line comment
+# (or a newline outside a block comment).
+CPP_Block_Comment = re.compile(r"/\*[^*]*\*+(?:[^/*][^*]*\*+)*/")
+CPP_Elif_Defined_Expression = re.compile(
+    r"^[^\S\r\n]*#[^\S\r\n]*elifn?def\b(?:[^/\r\n]|"
+    + CPP_Block_Comment.pattern + r")*",
+    re.M,
+)
+
 # A list with RE to cleanup CPP Expressions (tuples)
 # We should remove all comments and carriage returns (\r) before evaluating
 CPP_Expression_Cleaner_List = [
@@ -110,13 +122,8 @@ CPP_Expression_Cleaner_RE = re.compile(
     r"\s*(" + "|".join(CPP_Expression_Cleaner_List) + ")")
 
 def Cleanup_CPP_Expressions(ts):
-    result = []
-    for directive, argument in ts:
-        if directive in ('elifdef', 'elifndef'):
-            # A block comment can separate the directive from its identifier.
-            argument = re.sub(r"/\*.*?\*/", " ", argument)
-        result.append((directive, CPP_Expression_Cleaner_RE.sub("", argument)))
-    return result
+    return [(directive, CPP_Expression_Cleaner_RE.sub("", argument))
+            for directive, argument in ts]
 
 #
 # Second "subsystem" of regular expressions that we set up:
@@ -351,6 +358,9 @@ class PreProcessor:
     def _parse_tuples(self, contents):
         global CPP_Expression
         contents = line_continuations.sub('', contents)
+        if 'elifdef' in contents or 'elifndef' in contents:
+            contents = CPP_Elif_Defined_Expression.sub(
+                lambda m: CPP_Block_Comment.sub(" ", m.group()), contents)
         tuples = CPP_Expression.findall(contents)
         return Cleanup_CPP_Expressions(tuples)
 
