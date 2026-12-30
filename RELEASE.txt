@@ -177,6 +177,11 @@ FIXES
   a source builder, such as yacc .y files, instead of failing while
   constructing the temporary test filename. Fixes #3998.
 
+- ninja tool: the SCons daemon now exits with an error when its request
+  server cannot open its port (for example a port in a range Windows
+  reserved). Before, the daemon lived on without a server and the ninja
+  build hung with no error.
+  
 - AppendUnique() and PrependUnique() now split string values into words when
   the construction variable is a CLVar, matching Append() and Prepend().
   A string such as CCFLAGS='/this /is /a /test' previously became one quoted
