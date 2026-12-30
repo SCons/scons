@@ -8317,7 +8317,7 @@ of a single &Python; file taking the name of the tool
 (e.g. <filename>mytool.py</filename>) or a directory taking
 the name of the tool (e.g. <filename>mytool/</filename>)
 which contains at least an <filename>__init__.py</filename> file.
-A tool specification module has two required entry points:
+A tool specification module has two required and one optional entry points:
 </para>
 
 <variablelist>
@@ -8360,6 +8360,42 @@ make the <emphasis>exists</emphasis> decision in any way it chooses.
 </para>
     </listitem>
   </varlistentry>
+  <varlistentry>
+    <term><function>options</function>(<parameter>opts</parameter>)</term>
+    <listitem>
+<para>(optional) If present,
+called before <function>generate</function>
+when the tool is applied to the &consenv;.
+The <parameter>opts</parameter> argument is a &Variables; object:
+if the &consenv; already has an <varname>options</varname> entry,
+that object is used; otherwise &SCons; creates a new &Variables; object
+initialized from the command line arguments and stores it as
+<varname>env['options']</varname>.
+The function should register the command line options
+the tool recognizes by calling &Variables; methods such as
+<link linkend='v-AddVariables'><function>AddVariables</function></link>
+on <varname>opts</varname>.
+After the function returns, &SCons; applies the collected
+values to the &consenv; by calling
+<link linkend='v-Update'><function>Update</function></link>
+on the &Variables; object. For example:
+</para>
+<programlisting language="python">
+def options(opts):
+    opts.AddVariables(
+        ("MYTOOLFLAG", "A flag for mytool"),
+    )
+</programlisting>
+<para>
+Because SCons treats an <parameter>options</parameter> attribute
+on a tool module specially, the name is <emphasis>reserved</emphasis>:
+a tool module that assigns other data to an attribute named
+<parameter>options</parameter> will fail when the tool is applied.
+Use a different attribute name to store configuration data.
+</para>
+    </listitem>
+  </varlistentry>
+
 </variablelist>
 
 <note>

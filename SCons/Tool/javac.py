@@ -54,6 +54,12 @@ def emit_java_classes(target, source, env):
     classdir = target[0]
 
     s = source[0].rentry().disambiguate()
+    # Resolve variant-dir sources to their source-side nodes before looking
+    # for a repository: rdir() on a variant-dir node depends on whether the
+    # variant dir exists yet, which would change $JAVASOURCEPATH (and thus
+    # the action signature) between runs.
+    if isinstance(s, (SCons.Node.FS.File, SCons.Node.FS.Dir)):
+        s = s.srcnode()
     if isinstance(s, SCons.Node.FS.File):
         sourcedir = s.dir.rdir()
     elif isinstance(s, SCons.Node.FS.Dir):

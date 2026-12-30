@@ -97,7 +97,7 @@ if get_hash_format() is None and get_current_hash_algorithm_used() == 'md5':
 else:
     test_filename = possible_filenames[get_current_hash_algorithm_used()]
 
-database_name=test.get_sconsignname() + ".dblite"
+database_name=test.get_sconsignfilename()
 
 test.run_sconsign('-d .sconf_temp -e {} --raw {}'.format(test_filename, database_name))
 old_sconsign_dblite = test.stdout()

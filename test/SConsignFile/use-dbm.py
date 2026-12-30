@@ -74,7 +74,7 @@ test.run()
 # can use different file extensions on different implementations.
 
 database_name = test.get_sconsignname()
-database_filename = database_name + '.dblite'
+database_filename = test.get_sconsignfilename()
 test.fail_test(
     os.path.exists(database_name) and 'dbm' not in dbm.whichdb(database_name),
     message="{} existed and wasn't any type of dbm file".format(database_name),

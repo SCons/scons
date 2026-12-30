@@ -12,7 +12,17 @@ NOTE: The last release to support Python 3.7 or Python 3.8 is 4.11.1
 
 RELEASE  VERSION/DATE TO BE FILLED IN LATER
 
+  From Aman Boronbaev:
+    - Check absolute program names in WhereIs() and Detect() even if there
+      are no search path entries (issue #2716).
+
+  From McDingleBob:
+    - Document how NoClean() behaves when cleaning Ninja builds (issue #4873).
+    - Document C compiler selection and toolchain paths (issue #2753).
+
   From boulea7:
+    - Keep spaces and literal quotes together in quoted string arguments
+      passed to the test framework's subprocesses (issue #4586).
     - Ignore semicolon-separated USE and INCLUDE statements in Fortran !
       comments and character literals (issue #4454). Ambiguous column-six !
       continuation markers remain unchanged.
@@ -36,8 +46,13 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
     - ty: Initial support setup within `pyproject.toml`.
     - Removed Python 3.7 & 3.8 support.
     - Disambiguate `Glob` return type via `@overload`.
+    - Specify Python 3.15 support within `pyproject.toml`
+    - Bump Python version in GitHub Actions to 3.15, where applicable.
 
   From William Deegan:
+    - Require pull requests prepared with AI help to disclose it and name the
+      tool, preferably with the model and version. Updated CONTRIBUTING.rst,
+      AGENTS.md and the pull request template.
     - Add scons-ai.md, a condensed version of the manpage intended for
       consumption by AI tools, built into build/doc/MD. It retains every
       documented entry - options, tools, builders, functions, construction
@@ -132,6 +147,12 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       but users should use glossaries instead.
       recognizes the replacement glossaries
     - Workaround issue where D compiler ldc2 can't find linker.
+    - Fix D tools (dmd, ldc, gdc) so a source in a subdirectory can find
+      imported modules: the default DPATH now includes ${SOURCE.dir},
+      matching the directory the D scanner already searches. Previously
+      only the top-level SConstruct directory was on the compile line,
+      so VariantDir builds (and any source in a subdirectory) failed with
+      "unable to read module" (issue #813).
     - Add support for Microsoft Visual C++ Insiders (preview) compilers.
       Set MSVC_PREVIEW to a true value to enable.
     - Allow special attributes (e.g. .abspath) to be used with all the
@@ -159,6 +180,60 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       cause the prefix to be separated from the temporary path, which was
       a problem for compilers that need that. Fixes #1914.
     - Fix SConf path calculation with variantdir (issue #2096)
+    - Fix CompilationDatabase() emitting the non-existent local path instead of
+      the repository path for sources found via -Y/Repository() (issue #4004).
+    - Update internal comments pointing to borrowed Python Cookbook recipes,
+      original website is gone but they are now on GitHub.
+    - Minor cleanups in SCons/Script/__init__.py - remove stale commented out
+      globals, improve comment about globals, typos, etc.
+    - Fix issue #2594, where a target with no sources (such as created out
+      of whole cloth by a Command() call) don't get implicit cmd deps tracked.
+    - Add regression tests for two fixed cygwin issues (#2302, #2793)
+    - Modernize the six remaining unittest files that launched the "old way",
+      i.e. not by calling unittest.main().  Three were trivisl, the others
+      required a bit more fiddling. (Issue #3113)
+    - Tool modules: raise a clear UserError when a module defines a
+      non-callable 'options' attribute. 'options' is a reserved tool-module
+      entry point used to register command-line variables; a non-callable
+      value previously produced an obscure TypeError (issue #2361).
+    - On MSYS2, a Cygwin-platform Python (the msys-runtime interpreter,
+      which reports sys.platform as "cygwin") could not run native mingw
+      compiler steps: the execution environment held only PATH, so
+      gcc had no usable temp directory and Configure checks failed with
+      "Cannot create temporary file in C:\WINDOWS\" (the Windows fallback
+      to the Adminstrator TEMP if one isn't in the env).  The Cygwin
+      platform now passes MSYS2's original native temp directory, saved
+      by /etc/profile in ORIGINAL_TMP/ORIGINAL_TEMP, to the execution
+      environment. Real Cygwin is unaffected, as it does not define
+      those variables (issue #4323).
+    - Directory Nodes used in a command line now contribute their full path
+      to the command signature, so changing a directory such as an include
+      path from foo-1.2.3/include to foo-1.3.0/include triggers a rebuild
+      even though the basename is unchanged (issue #4984)
+    - The Java tool no longer derives the default javac source path from
+      whether a variant directory exists. That could make the action
+      signature change between runs and rebuild up-to-date Java targets.
+    - Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
+      let the framework figure it out.
+    - Configure: custom checks using TryCompile() (and TryBuild() with
+      builders that use source builders) now work with source extensions
+      translated by a source builder, such as yacc .y files, instead of
+      failing while constructing the temporary test filename. Fixes #3998.
+    - AppendUnique() and PrependUnique() now split string values into words
+      when the target construction variable is a CLVar, matching Append()
+      and Prepend(). Previously a string such as CCFLAGS='/this /is /a /test'
+      was added as one quoted command-line argument instead of four separate
+      arguments (issue #4262). Add unit tests.
+    - Fix a spurious "Found dependency cycle(s): Internal Error: no cycle
+      found" message with -k/--keep-going when a failing action left waiting
+      parent nodes in the pending state with no way to complete. Failure is
+      now propagated through waiting parents and pruned from the pending
+      children set (issue #2901).
+    - Fix a spurious "Found dependency cycle(s): Internal Error: no cycle
+      found" message in a parallel build when a target with a shared
+      SideEffect() fails while other targets were waiting to produce that
+      same side effect. Those waiting nodes and their parents are now
+      pruned from the taskmaster's pending children set (issue #2777).
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
@@ -171,15 +246,25 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       * Add manpage descriptions for the six special source/target variables:
         SOURCES, TARGETS, CHANGED_SOURCES, CHANGED_TARGETS,
         UNCHANGED_SOURCES, UNCHANGED_TARGETS
+      * Add manpage description for a Tool Module's "options" function.
     - User Guide improvements:
       * Removed the out-of-date table of option names for SetOption and
         GetOption and instead point to the maintained tables in Appendix D.
+    - API Docs: Added some clarifying docstrings for rfile, exists and rexists.
     - Add serve-docs and stop-docs aliases to the local doc build: they start
       and stop a small detached HTTP server for the built documentation in
       build/doc. This is needed to view the Sphinx API docs, whose search
       index and cross-page links only work when served over HTTP. You have
       to ask for these explicitly. Serves on 8000; add PORT=8888 on cmdline
       to select a non-default port.
+    - Add more notes on test development (intended for wiki at
+      DevGuide-TestingMethodology).
+
+  From TheOhZelly:
+    - Fix a RecursionError when two threads use the same file node for the
+      first time, seen when building several compilation databases with -j.
+      Turning a generic Entry node into a File or Dir is now thread-safe
+      (issue #4986).
 
   From Zhaoqi Xu:
     - ParseDepends() now treats Windows drive-letter colons as part of the

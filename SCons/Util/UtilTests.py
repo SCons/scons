@@ -445,7 +445,13 @@ class UtilTestCase(unittest.TestCase):
                 wi = WhereIs('xxx', path=forward_slash, pathext='.EXE')
                 assert wi.lower() == test.workpath(sub3_xxx_exe).lower(), wi
 
+            self.assertEqual(WhereIs(sub3_xxx_exe, path=[]), sub3_xxx_exe)
+            self.assertIsNone(WhereIs(sub3_xxx_exe, path=[], reject=sub3_xxx_exe))
+            self.assertIsNone(WhereIs(sub2_xxx_exe, path=[]))
+            self.assertIsNone(WhereIs('xxx.exe', path=[]))
+
             del os.environ['PATH']
+            self.assertEqual(WhereIs(sub3_xxx_exe), sub3_xxx_exe)
             wi = WhereIs('xxx.exe')
             assert wi is None, wi
 
@@ -501,19 +507,17 @@ class UtilTestCase(unittest.TestCase):
     def test_get_native_path(self) -> None:
         """Test the get_native_path() function."""
         import tempfile
-        f, filename = tempfile.mkstemp(text=True)
-        os.close(f)
-        data = '1234567890 ' + filename
-        try:
+
+        # Include spaces in the path: Cygwin's cygpath must be called
+        # with the path as a single argument, not interpolated into a shell
+        # command (issue #2302).
+        with tempfile.TemporaryDirectory(prefix='get_native_path space ') as tempdir:
+            filename = os.path.join(tempdir, 'test file.txt')
+            data = '1234567890 ' + filename
             with open(filename, 'w') as file:
                 file.write(data)
             with open(get_native_path(filename), 'r') as native:
                 assert native.read() == data
-        finally:
-            try:
-                os.unlink(filename)
-            except OSError:
-                pass
 
     def test_CLVar(self) -> None:
         """Test the command-line construction variable class"""

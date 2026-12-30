@@ -127,5 +127,38 @@ class TestSConsTestCase(unittest.TestCase):
         # Should contain a negative lookahead for the up-to-date message
         self.assertIn("(?!scons: `target1' is up to date.)", stdout_pattern)
 
+    def test_sconsign_filename_helpers(self):
+        """Test backend-neutral sconsign filename and removal helpers."""
+        test = TestSCons.TestSCons(workdir='')
+        self.addCleanup(test.cleanup)
+
+        basename = test.get_sconsignname()
+        self.assertEqual(test.get_sconsignfilename(), basename + '.dblite')
+        self.assertEqual(test.get_sconsignfilename('.sqlite'), basename + '.sqlite')
+
+        test.subdir('sub')
+        test.write(test.get_sconsignfilename(), "global database")
+        test.write(['sub', basename], "per-directory database")
+
+        global_path = test.workpath(test.get_sconsignfilename())
+        per_dir_path = test.workpath('sub', basename)
+        self.assertCountEqual(test.find_sconsign_files(), [global_path, per_dir_path])
+
+        test.write('custom.db', "explicitly named database")
+        explicit_path = test.workpath('custom.db')
+        self.assertEqual(
+            test.find_sconsign_files(('.db',), name='custom'), [explicit_path]
+        )
+        test.unlink_sconsignfiles(('.db',), name='custom')
+        self.assertFalse(os.path.exists(explicit_path))
+
+        test.unlink_sconsignfile()
+        self.assertFalse(os.path.exists(global_path))
+        self.assertTrue(os.path.exists(per_dir_path))
+
+        test.unlink_sconsignfiles()
+        self.assertEqual(test.find_sconsign_files(), [])
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -24,9 +24,11 @@
 import SCons.compat
 
 import sys
+import time
 import unittest
 
 import SCons.Taskmaster
+import SCons.Taskmaster.Job
 import SCons.Errors
 
 import TestCommon
@@ -179,6 +181,9 @@ class Node:
         wp.add(node)
         return 1
 
+    def add_to_waiting_s_e(self, node) -> None:
+        self.waiting_s_e.add(node)
+
     def get_state(self):
         return self.state
 
@@ -229,7 +234,11 @@ class Node:
                     return []
 
                 def get_action_side_effects(self):
-                    return []
+                    return [
+                        se
+                        for t in self.targets
+                        for se in (t.side_effects or ())
+                    ]
 
             self.executor = Executor()
             self.executor.targets = self.targets
@@ -721,6 +730,69 @@ class TaskmasterTestCase(unittest.TestCase):
             assert str(e) == "Dependency cycle: n3 -> n1 -> n2 -> n3", str(e)
         else:
             assert 'Did not catch expected UserError'
+
+    def test_pending_children_side_effects(self) -> None:
+        """Failure with nodes waiting on a shared side effect (issue #2777).
+
+        While n1 is executing, n2 waits on their common side effect and is
+        left pending.  When n1 fails, the build stops and n2 (and its
+        parents) must be pruned rather than reported as a dependency cycle.
+        """
+        n1 = Node("n1")
+        n2 = Node("n2")
+        n3 = Node("n3")
+        n4 = Node("n4")
+        side_effect = Node("se")
+
+        def build_error():
+            time.sleep(0.5)
+            raise SystemError("Node failed.")
+
+        n1.build = build_error
+        n1.side_effects = [side_effect]
+        n2.side_effects = [side_effect]
+
+        n3.kids = [n2]
+        n4.kids = [n1, n2, n3]
+
+        tm = SCons.Taskmaster.Taskmaster([n4])
+        jobs = SCons.Taskmaster.Job.Jobs(2, tm)
+        jobs.run()
+
+        for node in (n1, n2, n3, n4):
+            assert node.get_state() == SCons.Node.failed, (node, node.get_state())
+        assert not tm.pending_children, tm.pending_children
+
+    def test_fail_stop_ignores_finished_side_effect_waiters(self) -> None:
+        """Only pending side-effect waiters are failed in fail_stop().
+
+        waiting_s_e retains nodes that waited on a side effect and then
+        built successfully; they must not be marked failed when a later
+        target sharing that side effect fails (review of issue #2777).
+        """
+        n1 = Node("n1")
+        built = Node("x")
+        pending = Node("y")
+        side_effect = Node("se")
+
+        n1.side_effects = [side_effect]
+        n1.set_state(SCons.Node.executing)
+        built.set_state(SCons.Node.executed)
+        pending.set_state(SCons.Node.pending)
+        side_effect.add_to_waiting_s_e(built)
+        side_effect.add_to_waiting_s_e(pending)
+
+        tm = SCons.Taskmaster.Taskmaster([n1])
+        tm.current_top = n1
+        tm.pending_children.add(pending)
+        t = SCons.Taskmaster.OutOfDateTask(tm, [n1], True, n1)
+        t.fail_stop()
+
+        assert built.get_state() == SCons.Node.executed, built.get_state()
+        assert pending.get_state() == SCons.Node.failed, pending.get_state()
+        assert n1.get_state() == SCons.Node.failed, n1.get_state()
+        assert not tm.pending_children, tm.pending_children
+        assert not side_effect.waiting_s_e, side_effect.waiting_s_e
 
     def test_next_top_level_candidate(self) -> None:
         """Test the next_top_level_candidate() method
