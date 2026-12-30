@@ -1,0 +1,12 @@
+from pathlib import Path
+from SCons.Scanner.C import CConditionalScanner
+
+# Use a Python action in place of a C23 compiler. The implicit dependencies
+# must still decide when this target is rebuilt.
+def copy_active(target, source, env):
+    Path(str(target[0])).write_text(Path("active.h").read_text())
+
+env = Environment(tools=[], CPPPATH=["."])
+scanner = CConditionalScanner()
+for src in ("elifdef", "elifndef"):
+    env.Command(src + ".out", src + ".c", copy_active, source_scanner=scanner)

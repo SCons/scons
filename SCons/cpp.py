@@ -42,9 +42,9 @@ cpp_lines_dict = {
     # with white space optional.
     ('if', 'elif')      : r'\s*(.+)',
 
-    # Fetch the rest of a #ifdef/#ifndef as one argument,
+    # Fetch the identifier from #ifdef/#ifndef/#elifdef/#elifndef,
     # separated from the keyword by white space.
-    ('ifdef', 'ifndef',): r'\s+(.+)',
+    ('ifdef', 'ifndef', 'elifdef', 'elifndef'): r'\s+(.+)',
 
     # Fetch the rest of a #import/#include/#include_next line as one
     # argument, with white space optional.
@@ -79,10 +79,11 @@ del op_list
 
 # Create a list of the expressions we'll use to match all of the
 # preprocessor directives.  These are the same as the directives
-# themselves *except* that we must use a negative lookahead assertion
-# when matching "if" so it doesn't match the "if" in "ifdef" or "ifndef".
+# themselves *except* that the shorter "if" and "elif" directives must
+# not match the prefixes of their definedness forms.
 override = {
     'if'                        : 'if(?!n?def)',
+    'elif'                      : 'elif(?!n?def)',
 }
 l = [override.get(x, x) for x in Table.keys()]
 
@@ -97,6 +98,18 @@ e = r'^\s*#\s*(' + '|'.join(l) + ')(.*)$'
 # And last but not least, compile the expression.
 CPP_Expression = re.compile(e, re.M)
 
+
+# Block comments in #elifdef/#elifndef arguments can span physical lines.
+# Replace them before line-based directive matching, without changing the
+# existing scanner treatment of other directives. Stop at a line comment
+# (or a newline outside a block comment).
+CPP_Block_Comment = re.compile(r"/\*[^*]*\*+(?:[^/*][^*]*\*+)*/")
+CPP_Elif_Defined_Expression = re.compile(
+    r"^[^\S\r\n]*#[^\S\r\n]*elifn?def\b(?:[^/\r\n]|"
+    + CPP_Block_Comment.pattern + r")*",
+    re.M,
+)
+
 # A list with RE to cleanup CPP Expressions (tuples)
 # We should remove all comments and carriage returns (\r) before evaluating
 CPP_Expression_Cleaner_List = [
@@ -109,7 +122,8 @@ CPP_Expression_Cleaner_RE = re.compile(
     r"\s*(" + "|".join(CPP_Expression_Cleaner_List) + ")")
 
 def Cleanup_CPP_Expressions(ts):
-    return [(t[0], CPP_Expression_Cleaner_RE.sub("", t[1])) for t in ts]
+    return [(directive, CPP_Expression_Cleaner_RE.sub("", argument))
+            for directive, argument in ts]
 
 #
 # Second "subsystem" of regular expressions that we set up:
@@ -344,6 +358,9 @@ class PreProcessor:
     def _parse_tuples(self, contents):
         global CPP_Expression
         contents = line_continuations.sub('', contents)
+        if 'elifdef' in contents or 'elifndef' in contents:
+            contents = CPP_Elif_Defined_Expression.sub(
+                lambda m: CPP_Block_Comment.sub(" ", m.group()), contents)
         tuples = CPP_Expression.findall(contents)
         return Cleanup_CPP_Expressions(tuples)
 
@@ -491,8 +508,7 @@ class PreProcessor:
         d = self.dispatch_table
         if condition:
             self.start_handling_includes()
-            d['elif'] = self.stop_handling_includes
-            d['else'] = self.stop_handling_includes
+            self._skip_remaining_branches()
         else:
             self.stop_handling_includes()
             d['elif'] = self.do_elif
@@ -516,15 +532,26 @@ class PreProcessor:
         """
         self._do_if_else_condition(self.eval_expression(t))
 
-    def do_elif(self, t) -> None:
-        """
-        Default handling of a #elif line.
-        """
-        d = self.dispatch_table
-        if self.eval_expression(t):
+    def _skip_remaining_branches(self) -> None:
+        for directive in ('elif', 'elifdef', 'elifndef', 'else'):
+            self.dispatch_table[directive] = self.stop_handling_includes
+
+    def _do_elif_condition(self, condition) -> None:
+        if condition:
             self.start_handling_includes()
-            d['elif'] = self.stop_handling_includes
-            d['else'] = self.stop_handling_includes
+            self._skip_remaining_branches()
+
+    def do_elif(self, t) -> None:
+        """Default handling of a #elif line."""
+        self._do_elif_condition(self.eval_expression(t))
+
+    def do_elifdef(self, t) -> None:
+        """Default handling of a #elifdef line."""
+        self._do_elif_condition(t[1].strip() in self.cpp_namespace)
+
+    def do_elifndef(self, t) -> None:
+        """Default handling of a #elifndef line."""
+        self._do_elif_condition(t[1].strip() not in self.cpp_namespace)
 
     def do_else(self, t) -> None:
         """
@@ -674,5 +701,5 @@ class DumbPreProcessor(PreProcessor):
     def __init__(self, *args, **kw) -> None:
         PreProcessor.__init__(self, *args, **kw)
         d = self.default_table
-        for func in ['if', 'elif', 'else', 'endif', 'ifdef', 'ifndef']:
+        for func in ['if', 'elif', 'elifdef', 'elifndef', 'else', 'endif', 'ifdef', 'ifndef']:
             d[func] = d[func] = self.do_nothing

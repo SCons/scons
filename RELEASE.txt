@@ -21,6 +21,9 @@ NEW FUNCTIONALITY
 - Add support for Microsoft Visual C++ Insiders (preview) compilers.
   Set MSVC_PREVIEW to a true value to enable.
 
+- The conditional C/C++ dependency scanner recognizes C23/C++23
+  #elifdef and #elifndef directives (issue #4518).
+
 DEPRECATED FUNCTIONALITY
 ------------------------
 
