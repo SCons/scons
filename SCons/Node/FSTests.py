@@ -4274,6 +4274,33 @@ class EntryMorphThreadsTestCase(unittest.TestCase):
         )
         self.assertIs(node.File('child'), result)
 
+    def test_exists_index_changes(self) -> None:
+        """Test Entry.exists() if a morph starts while it is running"""
+        Entry, File = SCons.Node.FS.Entry, SCons.Node.FS.File
+        fs = SCons.Node.FS.FS(self.test.workpath(''))
+        fs.VariantDir('build', 'src')
+        node = fs.Entry('build/efile')
+        node.srcnode().must_be_same(File)
+        slot = next(
+            c.__dict__['_func_exists']
+            for c in Entry.__mro__
+            if '_func_exists' in c.__dict__
+        )
+        fired = []
+
+        def read_index(entry):
+            value = slot.__get__(entry)
+            if entry is node and not fired:
+                fired.append(True)
+                File._morph(entry)  # index is now File's, class is not
+            return value
+
+        with mock.patch.object(
+            Entry, '_func_exists', property(read_index, slot.__set__), create=True
+        ):
+            self.assertTrue(node.exists())
+        self.assertTrue(fired)
+
     def test_conflict(self) -> None:
         """Test an Entry which another thread turned into something else"""
         Dir = SCons.Node.FS.Dir

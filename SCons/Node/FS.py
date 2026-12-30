@@ -1027,9 +1027,11 @@ _entry_morph_lock = threading.RLock()
 def _morph_entry(node: Base, klass: type, clear: bool = True) -> None:
     """Turn an Entry into *klass*, unless another thread already morphed it.
 
-    The class is changed only after the attributes are set up: a node which
-    is already a File or Dir must never be seen half-initialized.  This is not
-    a method, as the node may stop being an Entry before we get here.
+    The class is changed only after ``_morph()`` has set up the attributes, so a
+    File or Dir is never seen without them.  ``clear()`` runs after the class
+    change, so other threads may briefly see ``ninfo`` and memoized values
+    which are about to be reset.  This is not a method, as the node may stop
+    being an Entry before we get here.
     """
     with _entry_morph_lock:
         if isinstance(node, Entry):
@@ -1160,10 +1162,12 @@ class Entry(Base):
     # to make various tests pass.
 
     def exists(self) -> bool:
-        if self._func_exists == 4:
+        # Read only once: another thread may be morphing us.
+        func = self._func_exists
+        if func == 4:
             # Another thread is turning us into a File: wait for that.
             return self.disambiguate().exists()
-        return SCons.Node._exists_map[self._func_exists](self)
+        return SCons.Node._exists_map[func](self)
 
     def rel_path(self, other: Entry) -> str:
         d = self.disambiguate()
