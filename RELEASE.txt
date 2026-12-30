@@ -57,6 +57,9 @@ CHANGED/ENHANCED EXISTING FUNCTIONALITY
 FIXES
 -----
 
+- The ai-manpage documentation target works when the checkout path contains
+  spaces.
+
 - WhereIs() and Detect() now find executables specified with an absolute
   path when the search path is an empty list.
 
