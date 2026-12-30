@@ -393,6 +393,15 @@ conda install -c conda-forge ninja
             &f-link-NoClean;. Use <command>scons -c</command> to honor those settings.
         </para>
 
+        <para>
+            The &ninja; generator cannot represent &f-link-SideEffect;
+            declarations in <filename>build.ninja</filename>. For example,
+            &ninja; can run actions that write to the same side-effect file
+            concurrently, which can cause the build to fail. If your build
+            fails because it relies on &f-link-SideEffect;, use &SCons;
+            without the &ninja; generator.
+        </para>
+
         <para>See:</para>
 
         <simplelist type="vert">

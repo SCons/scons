@@ -241,6 +241,7 @@ DOCUMENTATION
 
 - Document that Ninja's clean tool can remove outputs marked with NoClean().
 
+- Document how the Ninja generator handles SideEffect() declarations.
 - Document C compiler selection and toolchain paths in the User Guide.
 
 - Removed the out-of-date table of option names for SetOption and
