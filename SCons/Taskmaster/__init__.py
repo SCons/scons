@@ -346,6 +346,9 @@ class Task(ABC):
         for t in self.targets:
             if t.side_effects is not None:
                 for s in t.side_effects:
+                    # Nodes that depend on the side effect are its waiting
+                    # parents, so the side effect itself is included too.
+                    side_effect_waiters.append(s)
                     side_effect_waiters.extend(
                         n for n in s.waiting_s_e if n.get_state() == NODE_PENDING
                     )
@@ -976,9 +979,10 @@ class Taskmaster:
             if children_failed:
                 # Propagate failure to all waiting parents and prune them
                 # from the pending children set, so nothing is left stranded
-                # in the pending state at cleanup().
+                # in the pending state at cleanup(). A node without a
+                # builder, such as a side effect, has no action targets.
                 self.will_not_build(
-                    executor.get_action_targets(),
+                    executor.get_action_targets() or [node],
                     node_func=lambda n: n.set_state(NODE_FAILED),
                 )
 

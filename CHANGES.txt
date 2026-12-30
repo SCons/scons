@@ -12,6 +12,11 @@ NOTE: The last release to support Python 3.7 or Python 3.8 is 4.11.1
 
 RELEASE  VERSION/DATE TO BE FILLED IN LATER
 
+  From Malek Abokhatwa:
+    - Fix a parallel build reporting a bogus "Internal Error: no cycle found"
+      when a target depends on a SideEffect() file and the action producing
+      that file fails (issue #5003).
+
   From Aman Boronbaev:
     - Check absolute program names in WhereIs() and Detect() even if there
       are no search path entries (issue #2716).

@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright The SCons Foundation
+
+import time
+
+
+def fail(target, source, env):
+    # Give the other worker a chance to evaluate n3 while n1's side effect
+    # is executing, so n3 becomes a waiting parent of the side effect.
+    time.sleep(1)
+    return 1
+
+
+def ok(target, source, env):
+    with open(str(target[0]), "w"):
+        pass
+    return 0
+
+
+DefaultEnvironment(tools=[])
+env = Environment(tools=[])
+env.Command('n1', [], fail)
+env.SideEffect('se', 'n1')
+env.Command('n3', 'se', ok)
+env.Command('n4', ['n1', 'n3'], ok)
