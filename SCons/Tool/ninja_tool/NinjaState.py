@@ -329,7 +329,7 @@ class NinjaState:
                 ignored.difference_update(build.get("implicit", []))
             if ignored:
                 build["inputs"] = [path for path in build["inputs"] if path not in ignored]
-                build["order_only"] = sorted(set(build.get("order_only", [])) | ignored)
+                build["order_only"] = list(set(build.get("order_only", [])) | ignored)
 
         node_string = str(node)
         if node_string in self.builds:
