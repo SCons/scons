@@ -155,6 +155,20 @@ def get_inputs(node):
     return [get_path(src_file(o)) for o in filter_ninja_nodes(get_input_nodes(node))]
 
 
+def get_ignored_input_paths(node):
+    """Collect paths of explicit sources ignored by at least one target."""
+    executor = node.get_executor()
+    targets = executor.get_all_targets() if executor is not None else [node]
+    ignored = set().union(*(target.ignore_set or () for target in targets))
+    if not ignored:
+        return set()
+    return {
+        get_path(src_file(source))
+        for source in filter_ninja_nodes(get_input_nodes(node))
+        if source in ignored
+    }
+
+
 def get_outputs(node):
     """Collect the Ninja outputs for node."""
     executor = node.get_executor()

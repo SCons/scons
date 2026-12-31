@@ -44,7 +44,8 @@ from .Globals import COMMAND_TYPES, NINJA_RULES, NINJA_POOLS, \
     NINJA_CUSTOM_HANDLERS, NINJA_DEFAULT_TARGETS
 from .Rules import _install_action_function, _mkdir_action_function, _lib_symlink_action_function, _copy_action_function
 from .Utils import get_path, alias_to_ninja_build, generate_depfile, ninja_noop, get_order_only, \
-    get_outputs, get_inputs, get_dependencies, get_rule, get_command_env, to_escaped_list, ninja_sorted_build
+    get_outputs, get_inputs, get_ignored_input_paths, get_dependencies, get_rule, \
+    get_command_env, to_escaped_list, ninja_sorted_build
 from .Methods import get_command
 
 
@@ -317,6 +318,18 @@ class NinjaState:
         # Some things are unbuild-able or need not be built in Ninja
         if build is None:
             return False
+
+        if build["rule"] == "GENERATED_CMD" and build.get("inputs"):
+            # SCons substitutions have already expanded $SOURCE and $SOURCES.
+            # Keep ignored sources available without making them rebuild triggers.
+            ignored = get_ignored_input_paths(node)
+            if ignored:
+                # A shared Ninja edge must still honor the other outputs' dependencies.
+                ignored.intersection_update(build["inputs"])
+                ignored.difference_update(build.get("implicit", []))
+            if ignored:
+                build["inputs"] = [path for path in build["inputs"] if path not in ignored]
+                build["order_only"] = list(set(build.get("order_only", [])) | ignored)
 
         node_string = str(node)
         if node_string in self.builds:

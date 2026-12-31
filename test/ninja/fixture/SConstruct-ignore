@@ -1,0 +1,32 @@
+# MIT License
+#
+# Copyright The SCons Foundation
+
+import sys
+
+
+SetOption('experimental', 'ninja')
+DefaultEnvironment(tools=[])
+env = Environment(tools=['ninja'], PYTHON=sys.executable)
+copy = 'import shutil,sys; shutil.copyfile(*sys.argv[1:])'
+concat = (
+    'from pathlib import Path; import sys; '
+    "Path(sys.argv[1]).write_bytes(b''.join(Path(p).read_bytes() for p in sys.argv[2:]))"
+)
+
+source = env.Command('generated.txt', 'seed.txt', f'"$PYTHON" -c "{copy}" $SOURCE $TARGET')
+result = env.Command(
+    'result.txt', ['normal.txt', source], f'"$PYTHON" -c "{concat}" $TARGET $SOURCES'
+)
+env.Depends(result, 'omitted.txt')
+env.Ignore(result, [source, 'omitted.txt'])
+
+copy_twice = (
+    'import shutil,sys; '
+    'shutil.copyfile(sys.argv[1], sys.argv[2]); shutil.copyfile(sys.argv[1], sys.argv[3])'
+)
+first, _second = env.Command(
+    ['first.txt', 'second.txt'], 'shared.txt', f'"$PYTHON" -c "{copy_twice}" $SOURCE $TARGETS'
+)
+env.Ignore(first, 'shared.txt')
+Default(result)
