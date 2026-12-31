@@ -38,14 +38,15 @@ import re
 import sys
 
 is_windows = sys.platform == 'win32'
-is_win64 = is_windows and (os.environ['PROCESSOR_ARCHITECTURE'] == 'AMD64' or
-                           ('PROCESSOR_ARCHITEW6432' in os.environ and
-                            os.environ['PROCESSOR_ARCHITEW6432'] == 'AMD64'))
+is_win64 = False
 is_linux = sys.platform.startswith('linux')
 is_mac     = sys.platform == 'darwin'
 
 if is_windows:
     import SCons.Tool.msvc
+    from SCons.Tool.MSCommon.common import is_win64 as is_win64_msvc
+
+    is_win64 = is_win64_msvc()
 elif is_linux:
     import SCons.Tool.gcc
 elif is_mac:

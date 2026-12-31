@@ -23,7 +23,9 @@
 # WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 import os
+import runpy
 import unittest
+from unittest.mock import patch
 
 import SCons.Errors
 import SCons.Tool
@@ -68,6 +70,27 @@ class DummyEnvironment:
 
 
 class ToolTestCase(unittest.TestCase):
+    @unittest.skipUnless(os.name == 'nt', "Windows architecture detection")
+    def test_intelc_windows_bitness(self):
+        from SCons.Tool.MSCommon import common
+
+        cases = (
+            ({'PROCESSOR_ARCHITECTURE': 'ARM64'}, True),
+            ({'PROCESSOR_ARCHITEW6432': 'ARM64'}, True),
+            ({'ProgramW6432': r'C:\Program Files'}, True),
+            ({'PROCESSOR_ARCHITECTURE': 'x86'}, False),
+        )
+        for variables, expected in cases:
+            with self.subTest(variables=variables), patch.dict(os.environ):
+                for name in (
+                    'PROCESSOR_ARCHITECTURE', 'PROCESSOR_ARCHITEW6432', 'ProgramW6432'
+                ):
+                    os.environ.pop(name, None)
+                os.environ.update(variables)
+                with patch.object(common, '_is_win64', None):
+                    result = runpy.run_module('SCons.Tool.intelc')
+                    self.assertEqual(result['is_win64'], expected)
+
     def test_Tool(self) -> None:
         """Test the Tool() function"""
 
