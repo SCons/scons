@@ -32,6 +32,11 @@ test.fail_test(
     bool(glob.glob(test.workpath('.scons-cache-*'))),
     message="a temporary file from the failed cache retrieve was left behind",
 )
+# The failed retrieve is reported, correcting the "Retrieved" line.
+test.must_contain_all_lines(
+    test.stdout(),
+    ["Failed to retrieve `out' from cache", "simulated cache read error"],
+)
 
 # The cache entry itself is still usable: a later build retrieves normally.
 test.unlink('fail_next')

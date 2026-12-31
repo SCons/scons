@@ -84,12 +84,25 @@ def CacheRetrieveFunc(target, source, env) -> int:
                 os.utime(cachefile, None)
             except OSError:
                 pass
-        except OSError:
+        except OSError as e:
             cd.CacheDebug(
                 'CacheRetrieve(%s):  failed to retrieve from %s, rebuilding\n',
                 t,
                 cachefile,
             )
+            # The Action already printed "Retrieved `x' from cache" (from
+            # CacheRetrieveString) before this function ran, so correct it,
+            # under the same conditions that line was printed.
+            if SCons.Action.print_actions and not cache_show:
+                msg = "Failed to retrieve `%s' from cache (%s), rebuilding" % (
+                    t.get_internal_path(),
+                    e,
+                )
+                print_func = env.get('PRINT_CMD_LINE_FUNC')
+                if print_func:
+                    print_func(msg, target, source, env)
+                else:
+                    sys.stdout.write(msg + "\n")
             # Behave as if the entry were not in the cache: the Taskmaster
             # falls through to running the build action for this target.
             return 1
