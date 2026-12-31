@@ -71,17 +71,25 @@ class DummyEnvironment:
 
 class ToolTestCase(unittest.TestCase):
     @unittest.skipUnless(os.name == 'nt', "Windows architecture detection")
-    def test_intelc_missing_processor_architecture(self):
-        with patch.dict(os.environ):
-            os.environ.pop('PROCESSOR_ARCHITECTURE', None)
-            os.environ['PROCESSOR_ARCHITEW6432'] = 'AMD64'
-            self.assertTrue(runpy.run_module('SCons.Tool.intelc')['is_win64'])
-            del os.environ['PROCESSOR_ARCHITEW6432']
-            from SCons.Platform.win32 import get_architecture
-            self.assertEqual(
-                runpy.run_module('SCons.Tool.intelc')['is_win64'],
-                get_architecture().arch in ('x86_64', 'AMD64'),
-            )
+    def test_intelc_windows_bitness(self):
+        from SCons.Tool.MSCommon import common
+
+        cases = (
+            ({'PROCESSOR_ARCHITECTURE': 'ARM64'}, True),
+            ({'PROCESSOR_ARCHITEW6432': 'ARM64'}, True),
+            ({'ProgramW6432': r'C:\Program Files'}, True),
+            ({'PROCESSOR_ARCHITECTURE': 'x86'}, False),
+        )
+        for variables, expected in cases:
+            with self.subTest(variables=variables), patch.dict(os.environ):
+                for name in (
+                    'PROCESSOR_ARCHITECTURE', 'PROCESSOR_ARCHITEW6432', 'ProgramW6432'
+                ):
+                    os.environ.pop(name, None)
+                os.environ.update(variables)
+                with patch.object(common, '_is_win64', None):
+                    result = runpy.run_module('SCons.Tool.intelc')
+                    self.assertEqual(result['is_win64'], expected)
 
     def test_Tool(self) -> None:
         """Test the Tool() function"""
