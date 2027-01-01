@@ -12,9 +12,15 @@ NOTE: The last release to support Python 3.7 or Python 3.8 is 4.11.1
 
 RELEASE  VERSION/DATE TO BE FILLED IN LATER
 
+
   From Aman Boronbaev:
     - Check absolute program names in WhereIs() and Detect() even if there
       are no search path entries (issue #2716).
+
+  From Aschenbath:
+    - Do not record ignored build failures as successful builds or copy their
+      output into CacheDir with --cache-force. A later build retries failed
+      actions instead of treating their partial output as up to date (#1332).
 
   From McDingleBob:
     - Document how NoClean() behaves when cleaning Ninja builds (issue #4873).
