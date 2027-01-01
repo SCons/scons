@@ -1098,6 +1098,13 @@ env3 = env.Clone(CCFLAGS='-g')
 </example_commands>
 
 <para>
+If a Builder is called with &consvar; overrides,
+functions such as Actions and Emitters receive a temporary &consenv;
+which holds those overrides.
+Such an environment cannot be cloned.
+</para>
+
+<para>
 A list of <parameter>tools</parameter>
 and a <parameter>toolpath</parameter> may be specified,
 as in the &f-link-Environment; constructor:
