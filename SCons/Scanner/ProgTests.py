@@ -241,18 +241,5 @@ class ProgramScannerTestCase10(unittest.TestCase):
         deps = s(DummyNode('dummy'), env, path)
         assert deps_match(deps, ['dir/libfoo.a', 'dir/sub/libbar.a', 'dir/libxyz.other']), list(map(str, deps))
 
-def suite():
-    suite = unittest.TestSuite()
-    suite.addTest(ProgramScannerTestCase1())
-    suite.addTest(ProgramScannerTestCase2())
-    suite.addTest(ProgramScannerTestCase3())
-    suite.addTest(ProgramScannerTestCase5())
-    suite.addTest(ProgramScannerTestCase6())
-    suite.addTest(ProgramScannerTestCase7())
-    suite.addTest(ProgramScannerTestCase8())
-    suite.addTest(ProgramScannerTestCase9())
-    suite.addTest(ProgramScannerTestCase10())
-    return suite
-
 if __name__ == "__main__":
     unittest.main()

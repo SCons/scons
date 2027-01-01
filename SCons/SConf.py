@@ -67,8 +67,8 @@ def SetBuildType(buildtype) -> None:
     global build_type
     build_type = buildtype
 
-# to be set, if we are in dry-run mode
-dryrun = 0
+# Set to True by Main.py if dryrun mode is requested
+dryrun = False
 
 AUTO=0  # use SCons dependency scanning for up-to-date checks
 FORCE=1 # force all tests to be rebuilt
@@ -644,8 +644,44 @@ class SConfBase:
             source = None
             target = None
 
-        action = builder.builder.action.get_contents(target=target, source=[source], env=self.env)
-        actionsig = SCons.Util.hash_signature(action)
+        builder_obj = builder.builder
+        source_for_action = [source]
+        action_contents = []
+
+        # Some builders (for example Object) can have source files
+        # translated by a source builder (for example .y to .c). In that
+        # case the builder's own action is selected by the suffix of the
+        # translated source, so using the original source suffix here would
+        # fail. Follow the source builder(s) and include their actions in
+        # the signature.
+        action_env = self.env
+        cmdgen = getattr(builder_obj, 'cmdgen', None)
+        if source is not None and cmdgen is not None:
+            ext = os.path.splitext(source.name)[1]
+            if ext not in cmdgen:
+                # Use the same environment override that the actual builder
+                # call below will use, so intermediate sources don't get
+                # registered with a different environment.
+                action_env = self.env.Override({'SCONF_NODE': True})
+                source_for_action = builder_obj.src_builder_sources(
+                    action_env, [source], SCons.Builder.OverrideWarner({})
+                )
+                for s in source_for_action:
+                    if s.has_builder():
+                        action_contents.append(
+                            s.builder.action.get_contents(
+                                target=s, source=[source], env=action_env
+                            )
+                        )
+
+        action = builder_obj.action.get_contents(
+            target=target, source=source_for_action, env=action_env
+        )
+        if action_contents:
+            action_contents.append(action)
+            actionsig = SCons.Util.hash_signature(action_contents)
+        else:
+            actionsig = SCons.Util.hash_signature(action)
         f = "_".join([f, actionsig])
 
         pref = self.env.subst( builder.builder.prefix )
@@ -756,14 +792,14 @@ class SConfBase:
         for name in tests.keys():
             self.AddTest(name, tests[name])
 
-    def _createDir( self, node ):
-        dirName = str(node)
+    def _createDir(self, node):
+        dirName = node.get_abspath()
         if dryrun:
-            if not os.path.isdir( dirName ):
-                raise ConfigureDryRunError(dirName)
+            if not os.path.isdir(dirName):
+                raise ConfigureDryRunError(node)
         else:
-            if not os.path.isdir( dirName ):
-                os.makedirs( dirName )
+            if not os.path.isdir(dirName):
+                os.makedirs(dirName)
 
     def _startup(self) -> None:
         """Private method. Set up logstream, and set the environment
@@ -776,7 +812,7 @@ class SConfBase:
         self.lastEnvFs = self.env.fs
         self.env.fs = SConfFS
         self._createDir(self.confdir)
-        self.confdir.up().add_ignore( [self.confdir] )
+        self.confdir.up().add_ignore([self.confdir])
 
         if self.logfile is not None and not dryrun:
             # truncate logfile, if SConf.Configure is called for the first time
@@ -786,7 +822,7 @@ class SConfBase:
             else:
                 _ac_config_logs[self.logfile] = None
                 log_mode = "w"
-            fp = open(str(self.logfile), log_mode)
+            fp = open(self.logfile.get_abspath(), log_mode)
 
             def conflog_cleanup(logf) -> None:
                 logf.close()

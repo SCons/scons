@@ -40,6 +40,7 @@ import re
 import shutil
 import stat
 import sys
+import threading
 import time
 from collections.abc import Callable
 from itertools import chain
@@ -191,7 +192,8 @@ def initialize_do_splitdrive() -> None:
 initialize_do_splitdrive()
 
 
-# Used to avoid invoking os.path.normpath if not necessary.
+# Quick check for whether a lookup path needs normalization.  This gates the
+# custom normalizer below so clean paths (the common case) skip it.
 needs_normpath_check = re.compile(
     r'''
       # We need to renormalize the path if it contains any consecutive
@@ -679,6 +681,7 @@ class Base(SCons.Node.Node):
         return SCons.Util.splitext(self.name)[1]
 
     def rfile(self):
+        """Return this node; non-file nodes have no alternate location."""
         return self
 
     def __getattr__(self, attr: str) -> Any:
@@ -1017,6 +1020,26 @@ node_bwcomp = {'abspath' : Base.get_abspath,
                'path_elements' : Base.get_path_elements,
                'suffix' : Base.get_suffix}
 
+# Actions run in worker threads, so more than one thread can try to turn the
+# same Entry into a File or Dir. Reentrant, as a morph may touch other Entries.
+_entry_morph_lock = threading.RLock()
+
+def _morph_entry(node: Base, klass: type, clear: bool = True) -> None:
+    """Turn an Entry into *klass*, unless another thread already morphed it.
+
+    The class is changed only after ``_morph()`` has set up the attributes, so a
+    File or Dir is never seen without them.  ``clear()`` runs after the class
+    change, so other threads may briefly see ``ninfo`` and memoized values
+    which are about to be reset.  This is not a method, as the node may stop
+    being an Entry before we get here.
+    """
+    with _entry_morph_lock:
+        if isinstance(node, Entry):
+            klass._morph(node)  # type: ignore[attr-defined]
+            node.__class__ = klass
+            if clear:
+                node.clear()
+
 class Entry(Base):
     """This is the class for generic Node.FS entries--that is, things
     that could be a File or a Dir, but we're just not sure yet.
@@ -1059,12 +1082,9 @@ class Entry(Base):
             :exc:`UserError`: nothing on disk and *must_exist* is true.
         """
         if self.isfile():
-            self.__class__ = File  # type: ignore[assignment]
-            self._morph()
-            self.clear()
+            _morph_entry(self, File)
         elif self.isdir():
-            self.__class__ = Dir  # type: ignore[assignment]
-            self._morph()
+            _morph_entry(self, Dir, clear=False)
         else:
             # There was nothing on-disk at this location, so look in
             # the src directory.
@@ -1081,24 +1101,19 @@ class Entry(Base):
                 and srcdir.entry_exists_on_disk(self.name)
                 and self.srcnode().isdir()
             ):
-                self.__class__ = Dir  # type: ignore[assignment]
-                self._morph()
+                _morph_entry(self, Dir, clear=False)
             elif must_exist:
                 msg = "No such file or directory: '%s'" % self.get_abspath()
                 raise SCons.Errors.UserError(msg)
             else:
-                self.__class__ = File  # type: ignore[assignment]
-                self._morph()
-                self.clear()
+                _morph_entry(self, File)
         return self  # type: ignore[return-value]
 
     def rfile(self) -> FileNode:
         """We're a generic Entry, but the caller is actually looking for
         a File at this point, so morph into one."""
-        self.__class__ = File  # type: ignore[assignment]
-        self._morph()
-        self.clear()
-        return File.rfile(self)
+        _morph_entry(self, File)
+        return self.rfile()
 
     def scanner_key(self) -> str:
         return self.get_suffix()
@@ -1130,10 +1145,10 @@ class Entry(Base):
     def must_be_same(self, klass: type) -> None:
         """Called to make sure a Node is a Dir.  Since we're an
         Entry, we can morph into one."""
-        if self.__class__ is not klass:
-            self.__class__ = klass
-            self._morph()
-            self.clear()
+        if klass is not Entry:
+            _morph_entry(self, klass)
+            # If another thread was first, it may have chosen another class.
+            self.must_be_same(klass)
 
     # The following methods can get called before the Taskmaster has
     # had a chance to call disambiguate() directly to see if this Entry
@@ -1147,7 +1162,12 @@ class Entry(Base):
     # to make various tests pass.
 
     def exists(self) -> bool:
-        return SCons.Node._exists_map[self._func_exists](self)
+        # Read only once: another thread may be morphing us.
+        func = self._func_exists
+        if func == 4:
+            # Another thread is turning us into a File: wait for that.
+            return self.disambiguate().exists()
+        return SCons.Node._exists_map[func](self)
 
     def rel_path(self, other: Entry) -> str:
         d = self.disambiguate()
@@ -1465,15 +1485,17 @@ class FS(LocalFS):
                     root = directory.root
 
         if needs_normpath is not None:
-            # Normalize a pathname. Will return the same result for
-            # equivalent paths.
+            # Normalize a pathname. Returns the same result for equivalent paths.
             #
-            # We take advantage of the fact that we have an absolute
-            # path here for sure. In addition, we know that the
-            # components of lookup path are separated by slashes at
-            # this point. Because of this, this code is about 2X
-            # faster than calling os.path.normpath() followed by
-            # replacing os.sep with '/' again.
+            # Use a custom normalizer rather than os.path.normpath() because
+            # SCons keeps an internal, OS-neutral path representation here: the
+            # drive/prefix has already been split off, components are separated
+            # by '/', and the result must remain '/'-separated.  os.path.normpath()
+            # applies platform-native slash and UNC/device rules (for example,
+            # ntpath returns backslashes and rewrites '//' prefixes), so its
+            # result would not match this representation.
+            #
+            # This relies on the path being absolute at this point,
             ins = p.split('/')[1:]
             outs = []
             for d in ins:
@@ -1995,6 +2017,14 @@ class Dir(Base):
         directory should return the hash of its contents."""
         contents = self.get_contents()
         return hash_signature(contents)
+
+    def for_signature(self) -> str:
+        # Like Base.for_signature(), but include the directory path so that
+        # using a different directory (e.g. an include dir from another
+        # version of a dependency) changes the signature.  Use the
+        # top-relative path: it is stable for nodes reached through a
+        # Repository, which is what makes up-to-date checks work there.
+        return self.get_tpath()
 
     def do_duplicate(self, src: Node) -> None:
         pass
@@ -3628,6 +3658,14 @@ class File(Base):
 
     @SCons.Memoize.CountMethodCall
     def rfile(self) -> FileNode:
+        """Return the node which actually holds this file's contents.
+
+        Usually this is the node itself, but if the file is not at this
+        node's path, the source directory of a variant directory created
+        with ``duplicate=False`` and any repository directories are searched.
+        Use :meth:`exists` on the returned node to check for presence, or
+        :meth:`rexists` on this node as a shorthand.
+        """
         try:
             return self._memo['rfile']
         except KeyError:

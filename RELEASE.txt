@@ -47,11 +47,24 @@ CHANGED/ENHANCED EXISTING FUNCTIONALITY
 - List modifications to existing features, where the previous behavior
   wouldn't actually be considered a bug
 
+- Minor cleanups in SCons/Script/__init__.py - remove stale commented out
+  globals, improve comment about globals, typos, etc.
+
+- Modernize the six remaining unittest files that launched the "old way",
+  i.e. not by calling unittest.main().  Three were trivisl, the others
+  required a bit more fiddling. (Issue #3113)
+
 FIXES
 -----
 
 - Do not save successful build signatures or force cache entries for failed
   actions ignored with --ignore-errors. Subsequent builds retry these actions.
+  
+- WhereIs() and Detect() now find executables specified with an absolute
+  path when the search path is an empty list.
+
+- Keep spaces and literal quotes together in quoted string arguments
+  passed to the test framework's subprocesses (issue #4586).
 
 - Ignore semicolon-separated USE and INCLUDE statements in Fortran !
   comments and character literals (issue #4454). Ambiguous column-six !
@@ -103,6 +116,91 @@ FIXES
 
 - Workaround issue where D compiler ldc2 can't find linker.
 
+- Allow special attributes (e.g. .abspath) to be used with all the
+  list-valued special variables. CHANGED_* and UNCHANGED_* were
+  substituted as literal strings during signature calculation, so
+  expressions like ${CHANGED_TARGETS.abspath} failed, and the executor
+  returned plain lists for those variables, so direct attribute access
+  failed even at execution time. Indexed forms such as
+  ${TARGETS[0].abspath} now work consistently. Fixes #2554.
+
+- JavaH/javah: modernize support for generating JNI headers (issue #3347).
+  The javah command was removed in JDK 10 (JEP 313); if no javah is found,
+  the JavaH builder now drives "javac -h" (available since JDK 8) instead,
+  so existing build descriptions keep working.  Header files are still
+  declared as build targets, and only classes declaring native methods are
+  declared, matching what javac -h generates, so dependency tracking
+  (including C/C++ #includes of the headers) and incremental rebuilds
+  behave correctly. A single File target (the legacy javah -o mode)
+  has no javac -h equivalent and now raises a clear error when it would
+  be used. The User Guide and tool docs were reworked to present the
+  javac -h mechanism as the normal path, with javah described as the
+  legacy fallback.
+
+- Fix D tools (dmd, ldc, gdc) so a source in a subdirectory can find
+  imported modules: the default DPATH now includes ${SOURCE.dir},
+  matching the directory the D scanner already searches. Previously
+  only the top-level SConstruct directory was on the compile line,
+  so VariantDir builds (and any source in a subdirectory) failed with
+  "unable to read module" (issue #813).
+- Fix a problem where $TEMPFILEPREFIX with a trailing space did not
+  cause the prefix to be separated from the temporary path, which was
+  a problem for compilers that need that. Fixes #1914.
+
+- Fix SConf path calculation with variantdir (issue #2096)
+- Fix CompilationDatabase() emitting the non-existent local path instead of
+  the repository path for sources found via -Y/Repository() (issue #4004).
+
+- Fix issue #2594, where a target with no sources (such as created out
+  of whole cloth by a Command() call) don't get implicit cmd deps tracked.
+
+- Tool modules: a module that defines a non-callable 'options' attribute
+  (a reserved entry point used to register command-line variables) now
+  fails with a UserError naming the offending tool module, instead of an
+  obscure TypeError. The reserved entry point is now documented in the
+  Tool Modules section of the man page. (issue #2361)
+
+- On MSYS2, using the msys-runtime Python (which reports sys.platform as
+  "cygwin"), Configure checks and native mingw compiler steps could fail
+  with "Cannot create temporary file in C:\WINDOWS\" because the execution
+  environment had no usable temp directory. The Cygwin platform now passes
+  MSYS2's original native temp directory (from ORIGINAL_TMP and
+  ORIGINAL_TEMP) to the execution environment. Real Cygwin is unaffected.
+- Directory Nodes used in a command line now contribute their full path to
+  the command signature, so changing a directory such as an include path
+  from foo-1.2.3/include to foo-1.3.0/include triggers a rebuild even
+  though the basename is unchanged. (issue #4984)
+- Generalize sconsign-aware tests a bit: no longer wire in ".dblite",
+  let the framework figure it out.
+
+- The Java tool no longer lets the existence of a variant directory change
+  the default javac source path, which could cause spurious rebuilds of Java
+  classes.
+- Configure: custom checks using TryCompile() (and TryBuild() with builders
+  that use source builders) now work with source extensions translated by
+  a source builder, such as yacc .y files, instead of failing while
+  constructing the temporary test filename. Fixes #3998.
+
+- AppendUnique() and PrependUnique() now split string values into words when
+  the construction variable is a CLVar, matching Append() and Prepend().
+  A string such as CCFLAGS='/this /is /a /test' previously became one quoted
+  command-line argument instead of four (issue #4262).
+
+- Fix a bogus "Found dependency cycle(s): Internal Error: no cycle found"
+  error with -k/--keep-going when a failed child left dependent nodes in
+  the pending state. Failure now propagates to all waiting parents and
+  prunes the taskmaster's pending children set (issue #2901).
+
+- Fix a RecursionError when several compilation databases are built in
+  parallel: turning a generic Entry node into a File or Dir is now
+  thread-safe (issue #4986).
+  
+- Fix a bogus "Found dependency cycle(s): Internal Error: no cycle found"
+  error in parallel builds where a target with a shared SideEffect() failed
+  while other targets were waiting to produce that same side effect.
+  Waiting nodes and their parents are now marked failed and pruned from the
+  taskmaster's pending children set (issue #2777).
+
 IMPROVEMENTS
 ------------
 
@@ -126,10 +224,14 @@ IMPROVEMENTS
 - Small performance tweak in arg2nodes (SubstitutionEnvironment): fast-path
   strings which are fully expanded (i.e., no $). Add unit tests.
 
+- Change a few more bool-like variables to explictly use bool.
+
 PACKAGING
 ---------
 
 - List changes in the way SCons is packaged and/or released
+
+- Specify Python 3.15 support within `pyproject.toml`
 
 DOCUMENTATION
 -------------
@@ -139,6 +241,10 @@ DOCUMENTATION
   the contributor credit)
 
 - Additional clarification for SideEffect() in manpage.
+
+- Document that Ninja's clean tool can remove outputs marked with NoClean().
+
+- Document C compiler selection and toolchain paths in the User Guide.
 
 - Removed the out-of-date table of option names for SetOption and
   GetOption and instead point to the maintained tables in Appendix D.
@@ -182,7 +288,7 @@ DOCUMENTATION
 DEVELOPMENT
 -----------
 
-- List visible changes in the way SCons is
+- List visible changes in the way SCons is developed
 
 - ty: Initial support setup within `pyproject.toml`.
 
@@ -209,6 +315,15 @@ DEVELOPMENT
   threading.stack_size, which are no longer supported.
 
 - Disambiguate `Glob` return type via `@overload`.
+
+- Introduce unit tests for SCons-specific framework modules.
+
+- Bump Python version in GitHub Actions to 3.15, where applicable.
+
+- API Docs: Added some clarifying docstrings for rfile, exists and rexists.
+
+- Pull requests prepared with AI help must now disclose it and name the tool,
+  preferably with the model and version.
 
 Thanks to the following contributors listed below for their contributions to this release.
 ==========================================================================================

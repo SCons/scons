@@ -387,6 +387,12 @@ conda install -c conda-forge ninja
             it needs to regenerate the build.ninja file
         </para>
 
+        <para>
+            The <command>ninja -t clean</command> command uses the outputs listed
+            in <filename>build.ninja</filename> and can remove files marked with
+            &f-link-NoClean;. Use <command>scons -c</command> to honor those settings.
+        </para>
+
         <para>See:</para>
 
         <simplelist type="vert">

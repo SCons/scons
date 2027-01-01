@@ -1936,6 +1936,20 @@ def exists(env):
         assert isinstance(result, CLVar), repr(result)
         assert result == ['bar'], result
 
+        # A string added to a CLVar is split into words, just as with
+        # Append(), and duplicate words are skipped (issue #4262).
+        env['CLVar'] = CLVar(['abc', '/bar'])
+        env.AppendUnique(CLVar='/this /is /bar /test')
+        result = env['CLVar']
+        assert isinstance(result, CLVar), repr(result)
+        assert result == ['abc', '/bar', '/this', '/is', '/test'], result
+
+        env['CLVar'] = CLVar(['abc', '/this'])
+        env.AppendUnique(CLVar='/this /is /a /test', delete_existing=True)
+        result = env['CLVar']
+        assert isinstance(result, CLVar), repr(result)
+        assert result == ['abc', '/this', '/is', '/a', '/test'], result
+
 
     def test_Clone(self) -> None:
         """Test construction environment cloning.
@@ -2711,6 +2725,20 @@ C:\\build\\f0.o: \\
         assert isinstance(result, CLVar), repr(result)
         assert result == ['bar'], result
 
+        # A string added to a CLVar is split into words, just as with
+        # Prepend(), and duplicate words are skipped (issue #4262).
+        env['CLVar'] = CLVar(['abc', '/bar'])
+        env.PrependUnique(CLVar='/this /is /bar /test')
+        result = env['CLVar']
+        assert isinstance(result, CLVar), repr(result)
+        assert result == ['/this', '/is', '/test', 'abc', '/bar'], result
+
+        env['CLVar'] = CLVar(['/this', 'abc'])
+        env.PrependUnique(CLVar='/this /is /a /test', delete_existing=True)
+        result = env['CLVar']
+        assert isinstance(result, CLVar), repr(result)
+        assert result == ['/this', '/is', '/a', '/test', 'abc'], result
+
 
     def test_Replace(self) -> None:
         """Test replacing construction variables in an Environment
@@ -2873,6 +2901,10 @@ def generate(env):
         assert wi == test.workpath(sub3_xxx_exe), wi
         wi = env.WhereIs('xxx.exe', os.pathsep.join(pathdirs_1234))
         assert wi == test.workpath(sub3_xxx_exe), wi
+
+        empty_env = self.TestEnvironment(ENV={'PATH': []})
+        self.assertEqual(empty_env.Detect(sub3_xxx_exe), sub3_xxx_exe)
+        self.assertIsNone(empty_env.Detect('xxx.exe'))
 
         if sys.platform == 'win32':
             wi = env.WhereIs('xxx', pathext = '')

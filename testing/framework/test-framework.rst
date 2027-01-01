@@ -719,9 +719,23 @@ to run a test, which you can do using an *arguments* parameter::
 
    test.run(arguments="-O -v FOO=BAR")
 
-One caveat here: the way the parameter is processed is unavoidably
-different from typing on the command line - if you need it not to
-be split on spaces, pre-split it yourself, and pass the list, like::
+The framework splits a string on whitespace outside quoted spans.
+It keeps the quotes in the arguments passed to the child process.
+For example, the following passes one argument including the double quotes::
+
+   test.run(arguments='FOO="Two Words"')
+
+An apostrophe after a word character is literal, as in ``don't``, except
+after a single-letter option such as ``-I``. For example,
+``-I'foo bar'/include`` stays together as one argument.
+
+Inside double quotes a backslash escapes the next character, so a
+backslash just before a closing quote does not end the quoted span.
+Leave off a trailing backslash on a path (``"C:\dir"``), double it
+(``"C:\dir\\"``), or pass a list.
+
+Use a list to pass an exact argument vector. For example, to keep the
+space without including literal quotes, use::
 
    test.run(arguments=["-f", "SConstruct2", "FOO=Two Words"])
 
@@ -883,6 +897,15 @@ Unittest-specific hints
   a test in one function should not depend on the results of an earlier
   test in the same function. Make sure they have independent setup,
   either by repeating the setup, or splitting into a separate function.
+* **DO** use the ``unittest`` lifecycle deliberately. ``setUp`` and
+  ``tearDown`` run around each test method; ``setUpClass`` and
+  ``tearDownClass`` run once around the whole class, so use them only for
+  genuinely expensive shared setup. Prefer ``addCleanup()`` /
+  ``addClassCleanup()`` for teardown that must run even when setup fails
+  partway, and make ``tearDown`` robust to partial setup if you use it.
+  This is separate from the ``TestCmd`` / ``TestSCons`` workdir
+  ``cleanup()``, which removes the test's temporary directory and is not a
+  ``unittest`` hook.
 * **DO** consider whether "fail fast" is appropriate. Tests within a
   test function can be made independent by using the ``unittest``
   module's ``subTest`` method - if one subtest fails, results will be
@@ -904,4 +927,18 @@ Unittest-specific hints
   There is an assert method for checking that an exception happens
   (``self.assertRaises``), which is more readable than hand-coding something
   with a ``try`` block to check the exception was raised. Please use this!
+
+* **DO** consider SCons process-wide state as shared. A fresh ``Environment()``
+  does not reset the default ``Node.FS``/node caches, registries such as
+  ``SCons.Environment.CleanTargets``, cached defaults, or module flags like
+  ``SCons.Action.execute_actions``.
+* **DO** restore any global or module-level mutation (save then restore in
+  ``finally``), reset scratch globals used by helpers (e.g. ``called_it``,
+  ``built_it``, ``scanned_it``), and avoid reusing the same target/source names
+  across unrelated phases in one long test when global retention/duplicate rules
+  can interfere (prefer one behavior per test).
+* **DON'T** assume a new object gives isolation; globals and retained graph
+  objects can leak across tests in the same process. When practical, inject a
+  stub ``env.fs`` to avoid default-FS/node-cache growth, and when asserting on
+  global dicts (like ``CleanTargets``) check only entries your test created.
 

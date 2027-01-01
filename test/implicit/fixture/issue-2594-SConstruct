@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: MIT
+#
+# Copyright The SCons Foundation
+#
+# GH Issue #2594: a target with no sources must still depend on the
+# command executable and other implicit command dependencies.
+#
+python = ARGUMENTS.get('PYTHON', 'python')
+DefaultEnvironment(tools=[])
+env = Environment(tools=[], IMPLICIT_COMMAND_DEPENDENCIES=2)
+env.Command('out', None, r'%s tool.py $TARGET' % python)
