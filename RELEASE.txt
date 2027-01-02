@@ -78,6 +78,10 @@ FIXES
   that load a TeX tool, avoiding unexpected scanning and undefined
   LATEXSUFFIXES errors in other environments.
 
+- The LaTeX scanner now finds files of glossary entries which are read with
+  \loadglsentries. Before, a build with a variant directory failed because
+  the file was not copied there (issue #4506).
+
 - Fix ninja to honor AlwaysBuild on a target
 
 - ParseDepends() keeps Windows drive-letter paths in make-style depfiles

@@ -148,6 +148,7 @@ class LaTeX(ScannerBase):
     env['TEXINPUTS'] for "input" and "include" keywords
     env['TEXINPUTS'] for "includegraphics" keyword
     env['TEXINPUTS'] for "lstinputlisting" keyword
+    env['TEXINPUTS'] for "loadglsentries" keyword
     env['BIBINPUTS'] for "bibliography" keyword
     env['BSTINPUTS'] for "bibliographystyle" keyword
     env['INDEXSTYLE'] for "makeindex" keyword, no scanning support needed just allows user to set it if needed.
@@ -171,7 +172,8 @@ class LaTeX(ScannerBase):
                      'usefonttheme': 'TEXINPUTS',
                      'useinnertheme': 'TEXINPUTS',
                      'useoutertheme': 'TEXINPUTS',
-                     'lstinputlisting': 'TEXINPUTS'}
+                     'lstinputlisting': 'TEXINPUTS',
+                     'loadglsentries': 'TEXINPUTS'}
     env_variables = SCons.Util.unique(list(keyword_paths.values()))
     two_arg_commands = ['import', 'subimport',
                         'includefrom', 'subincludefrom',
@@ -183,6 +185,7 @@ class LaTeX(ScannerBase):
                 include
               | includegraphics(?:\s*\[[^\]]+\])?
               | lstinputlisting(?:\[[^\]]+\])?
+              | loadglsentries(?:\s*\[[^\]]+\])?
               | input
               | import
               | subimport
@@ -264,7 +267,8 @@ class LaTeX(ScannerBase):
         super().__init__(*args, **kwargs)
 
     def _latex_names(self, include_type, filename):
-        if include_type == 'input':
+        # \loadglsentries uses \input to read the file
+        if include_type in ('input', 'loadglsentries'):
             base, ext = os.path.splitext( filename )
             if ext == "":
                 return [filename + '.tex']
