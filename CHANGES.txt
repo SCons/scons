@@ -37,6 +37,10 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       that load a TeX tool, avoiding unexpected scanning and undefined
       LATEXSUFFIXES errors in other environments.
 
+  From Harith Nabil:
+    - Cloning an override environment now raises a UserError
+      instead of KeyError: '__subject' (issue #4706).
+
   From Stuart Carnie:
     - ninja: support compiler variables with a launcher prefix, such as
       CC="ccache clang". Generating the ninja file failed with "Could not

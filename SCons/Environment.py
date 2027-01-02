@@ -3107,6 +3107,14 @@ class OverrideEnvironment(Base):
         self.__dict__['overrides'] = overrides
         self.__dict__['__deleted'] = []
 
+    def __copy__(self) -> NoReturn:
+        """Refuse to be copied, which also covers :meth:`~Base.Clone`.
+
+        An override is a temporary view of its subject, not an independent
+        environment - we don't want to clone it.
+        """
+        raise UserError("cannot Clone() an override environment")
+
     # Methods that make this class act like a proxy.
 
     def __getattr__(self, name: str) -> Any:

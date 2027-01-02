@@ -78,6 +78,10 @@ FIXES
   that load a TeX tool, avoiding unexpected scanning and undefined
   LATEXSUFFIXES errors in other environments.
 
+- Cloning an override environment, such as the one an Action function gets
+  when its Builder was called with construction variables, now raises a
+  UserError instead of KeyError: '__subject' (issue #4706).
+
 - Fix ninja to honor AlwaysBuild on a target
 
 - ParseDepends() keeps Windows drive-letter paths in make-style depfiles
