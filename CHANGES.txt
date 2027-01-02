@@ -234,6 +234,7 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       SideEffect() fails while other targets were waiting to produce that
       same side effect. Those waiting nodes and their parents are now
       pruned from the taskmaster's pending children set (issue #2777).
+    - Improve ruuntest.py external test finding.
     - Reference manual improvements:
       * Additional clarification for SideEffect()
       * Split out a new section on Emitters with additional prose and
