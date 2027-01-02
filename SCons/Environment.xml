@@ -1099,9 +1099,10 @@ env3 = env.Clone(CCFLAGS='-g')
 
 <para>
 If a Builder is called with &consvar; overrides,
-functions such as Actions and Emitters receive a temporary &consenv;
-which holds those overrides.
-Such an environment cannot be cloned.
+functions such as Actions and Emitters will be passed an override environment
+as the <parameter>env</parameter> argument.
+Override environments are temporary views
+and cannot be cloned.
 </para>
 
 <para>

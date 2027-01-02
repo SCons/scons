@@ -38,8 +38,8 @@ RELEASE  VERSION/DATE TO BE FILLED IN LATER
       LATEXSUFFIXES errors in other environments.
 
   From Harith Nabil:
-    - Cloning an override environment now raises a UserError which explains
-      the problem, instead of KeyError: '__subject' (issue #4706).
+    - Cloning an override environment now raises a UserError
+      instead of KeyError: '__subject' (issue #4706).
 
   From Stuart Carnie:
     - ninja: support compiler variables with a launcher prefix, such as

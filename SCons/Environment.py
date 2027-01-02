@@ -3111,13 +3111,9 @@ class OverrideEnvironment(Base):
         """Refuse to be copied, which also covers :meth:`~Base.Clone`.
 
         An override is a temporary view of its subject, not an independent
-        environment. Without this, copying fails in :meth:`__getattr__`
-        with an unhelpful :exc:`KeyError`.
+        environment - we don't want to clone it.
         """
-        raise UserError(
-            "cannot Clone() an override environment, which SCons makes when "
-            "a Builder is called with construction variables"
-        )
+        raise UserError("cannot Clone() an override environment")
 
     # Methods that make this class act like a proxy.
 
