@@ -51,9 +51,9 @@ There are three categories of SCons tests:
    For the support of external Tools (in the form of packages, preferably),
    the testing framework can also run in standalone mode.
    You can start it from the top-level directory of your Tool's source tree,
-   where it then finds all Python scripts (``*.py``) underneath the local
-   ``test/`` directory.  This implies that Tool tests have to be kept in
-   a directory named ``test``, like for the SCons core.
+   where it then finds tests underneath ``test/`` (or ``tests/``) directories.
+   Both end-to-end scripts (``*.py``) and unit tests (``*Tests.py``) can be
+   kept in these directories.
 
 
 Contrasting end-to-end and unit tests
@@ -268,7 +268,12 @@ picked up as test scripts of their own.  There are two options here:
      will still be picked up as long as they meet the selection criteria.
 
 The same rules apply when testing external Tools when using the ``-e``
-option.
+option.  In external mode, directory arguments containing a ``test`` or
+``tests`` path component (including ``test`` and ``tests`` themselves) are
+searched for both unit tests (``*Tests.py``) and end-to-end tests (other
+``*.py`` scripts); ``--unit-only`` and ``--e2e-only`` can select just one
+flavor.  With ``-a`` or ``.``, external mode searches the top-level ``test``
+and ``tests`` directories (and ``SCons`` with ``-a``, if present).
 
 
 Example end-to-end test script
