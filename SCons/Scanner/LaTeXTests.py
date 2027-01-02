@@ -110,6 +110,15 @@ test.write('scons.sty',r"""
 """)
 test.write('other.sty', "\n")
 
+test.write('test8.latex',r"""
+\usepackage{glossaries}
+\makeglossaries
+%\loadglsentries[\acronymtype]{incNO}
+\loadglsentries{inc1}
+\loadglsentries[symbol]{inc2.tex}
+\loadglsentries [\acronymtype] {inc3}
+""")
+
 # define some helpers:
 #   copied from CTest.py
 class DummyEnvironment(collections.UserDict):
@@ -234,6 +243,18 @@ class LaTeXScannerTestCase7(unittest.TestCase):
          deps = s(env.File('test7.latex'), env, path)
          files = ["other.sty", "scons.sty"]
          deps_match(self, deps, files)
+
+class LaTeXScannerTestCase8(unittest.TestCase):
+    def runTest(self) -> None:
+        """Files of glossary entries are found (issue #4506)"""
+        env = DummyEnvironment(
+            TEXINPUTS=[test.workpath("subdir")],
+            LATEXSUFFIXES=[".tex", ".ltx", ".latex"],
+        )
+        s = SCons.Scanner.LaTeX.LaTeXScanner()
+        path = s.path(env)
+        deps = s(env.File('test8.latex'), env, path)
+        deps_match(self, deps, ['inc1.tex', 'inc2.tex', 'subdir/inc3.tex'])
 
 if __name__ == "__main__":
     unittest.main()
